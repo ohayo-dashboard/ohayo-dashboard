@@ -1,0 +1,2001 @@
+<!DOCTYPE html>
+<html lang="vi" id="htmlRoot">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SNS Tracking Dashboard – Ohayo</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Segoe UI',Arial,sans-serif;background:#f0f2f5;color:#222;font-size:14px}
+  :root{
+    --blue:#1877f2;--blue-dark:#1558b0;--green:#00b96b;--orange:#fa8c16;
+    --red:#f5222d;--purple:#722ed1;--gray:#8c8c8c;--bg:#f0f2f5;
+    --card:#fff;--border:#e0e0e0;--fb:#1877f2;--tt:#010101;--th:#000;
+  }
+  header{background:var(--blue);color:#fff;padding:12px 24px;display:flex;align-items:center;gap:12px;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+  header h1{font-size:18px;font-weight:700;letter-spacing:.3px}
+  #headerDate{font-size:12px;opacity:.8;flex:1;text-align:right;padding-right:12px}
+  #langBtn{
+    padding:5px 14px;border:1.5px solid rgba(255,255,255,.6);border-radius:20px;
+    background:transparent;color:#fff;cursor:pointer;font-size:12px;font-weight:700;
+    transition:.2s;white-space:nowrap;flex-shrink:0;
+  }
+  #langBtn:hover{background:rgba(255,255,255,.15)}
+  .tabs{display:flex;background:#fff;border-bottom:2px solid var(--border);padding:0 24px;position:sticky;top:0;z-index:100;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+  .tab-btn{padding:14px 20px;border:none;background:none;cursor:pointer;font-size:13px;font-weight:600;color:var(--gray);border-bottom:3px solid transparent;margin-bottom:-2px;transition:.2s}
+  .tab-btn.active{color:var(--blue);border-bottom-color:var(--blue)}
+  .tab-btn:hover:not(.active){color:#333}
+  .tab-content{display:none;padding:24px;max-width:1400px;margin:0 auto}
+  .tab-content.active{display:block}
+  .card{background:var(--card);border-radius:10px;padding:20px;box-shadow:0 1px 4px rgba(0,0,0,.08);margin-bottom:20px}
+  .card h3{font-size:14px;font-weight:700;margin-bottom:14px;color:#444;padding-bottom:8px;border-bottom:1px solid var(--border)}
+  .form-row{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+  .form-group{display:flex;flex-direction:column;gap:4px;flex:1;min-width:140px}
+  .form-group label{font-size:12px;font-weight:600;color:#555}
+  select,input[type=text],input[type=number],input[type=date]{
+    padding:7px 10px;border:1px solid var(--border);border-radius:6px;font-size:13px;
+    background:#fafafa;transition:.15s;width:100%}
+  select:focus,input:focus{outline:none;border-color:var(--blue);background:#fff}
+  .btn{padding:8px 18px;border:none;border-radius:6px;cursor:pointer;font-size:13px;font-weight:600;transition:.15s}
+  .btn-primary{background:var(--blue);color:#fff}.btn-primary:hover{background:var(--blue-dark)}
+  .btn-success{background:var(--green);color:#fff}.btn-success:hover{background:#00995a}
+  .btn-danger{background:var(--red);color:#fff}.btn-danger:hover{background:#c0392b}
+  .btn-ghost{background:#f0f0f0;color:#333}.btn-ghost:hover{background:#e0e0e0}
+  .btn-sm{padding:5px 12px;font-size:12px}
+  .tbl-wrap{overflow-x:auto}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{background:#f5f7fa;padding:10px 12px;text-align:left;font-size:12px;font-weight:700;color:#555;border-bottom:2px solid var(--border);white-space:nowrap}
+  td{padding:9px 12px;border-bottom:1px solid #f0f0f0;vertical-align:middle}
+  tr:hover td{background:#f9fafb}
+  td.num{text-align:right;font-variant-numeric:tabular-nums}
+  td.total{font-weight:700;color:var(--blue)}
+  .badge{display:inline-block;padding:2px 8px;border-radius:12px;font-size:11px;font-weight:700}
+  .badge-fb{background:#e7f0fd;color:var(--fb)}
+  .badge-tt{background:#f0f0f0;color:#111}
+  .badge-th{background:#fdf0ff;color:var(--purple)}
+  .stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-bottom:20px}
+  .stat-box{background:var(--card);border-radius:10px;padding:16px;text-align:center;box-shadow:0 1px 4px rgba(0,0,0,.07);border-top:3px solid var(--blue)}
+  .stat-box.green{border-color:var(--green)}.stat-box.orange{border-color:var(--orange)}.stat-box.purple{border-color:var(--purple)}.stat-box.red{border-color:var(--red)}
+  .stat-num{font-size:26px;font-weight:800;color:#222;line-height:1.1}
+  .stat-label{font-size:11px;color:var(--gray);margin-top:4px}
+  .alert{padding:10px 14px;border-radius:6px;font-size:13px;margin-bottom:12px}
+  .alert-success{background:#f6ffed;border:1px solid #b7eb8f;color:#389e0d}
+  .alert-error{background:#fff2f0;border:1px solid #ffccc7;color:#cf1322}
+  .week-nav{display:flex;align-items:center;gap:10px;margin-bottom:16px}
+  .week-nav button{padding:6px 12px;border:1px solid var(--border);border-radius:6px;background:#fff;cursor:pointer;font-size:13px}
+  .week-nav button:hover{background:var(--bg)}
+  .week-label{font-weight:700;font-size:14px;min-width:200px;text-align:center}
+  .member-card{border:1px solid var(--border);border-radius:8px;padding:14px;margin-bottom:12px}
+  .member-header{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+  .member-header input{flex:1;font-weight:700}
+  .page-row{display:flex;gap:8px;align-items:center;margin-bottom:6px}
+  .page-row input{flex:1}
+  .page-row select{width:130px;flex-shrink:0}
+  .chart-wrap{position:relative;height:220px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media(max-width:800px){.grid2{grid-template-columns:1fr}.form-row{flex-direction:column}}
+  .month-nav{display:flex;align-items:center;gap:10px;margin-bottom:16px}
+  .month-nav button{padding:6px 12px;border:1px solid var(--border);border-radius:6px;background:#fff;cursor:pointer}
+  .month-label{font-weight:700;font-size:14px;min-width:160px;text-align:center}
+  .empty{text-align:center;padding:40px;color:var(--gray);font-size:13px}
+  .follow-input{width:90px;text-align:right}
+  /* ── 担当求人 INLINE TABLE ── */
+  .kyujin-tbl{width:100%;border-collapse:collapse;font-size:13px}
+  .kyujin-tbl thead tr{background:#f0f4ff}
+  .kyujin-tbl th{padding:8px 10px;text-align:left;font-size:11px;font-weight:700;color:#555;border-bottom:2px solid #d0deff;white-space:nowrap}
+  .kyujin-tbl th.num{text-align:right}
+  .kyujin-tbl td{padding:2px 4px;border-bottom:1px solid #f0f0f0;vertical-align:middle}
+  .kyujin-tbl tr:hover td{background:#f8faff}
+  .kyujin-tbl tr.biko-tr td{padding:0;border-bottom:none}
+  .kyujin-tbl tr.biko-tr.open td{padding:2px 8px 6px 8px;border-bottom:1px solid #f0f0f0}
+  .kyujin-tbl .seq{font-size:11px;color:#aaa;text-align:center;width:28px;user-select:none}
+  .kij{border:none;background:transparent;font-size:13px;width:100%;padding:5px 6px;font-family:inherit;color:#222;border-radius:4px;transition:.1s}
+  .inline-num{border:none;background:transparent;font-size:13px;width:64px;padding:4px 6px;text-align:right;font-family:inherit;color:#222;border-radius:4px;transition:.1s}
+  .inline-num:focus{background:#fff;outline:2px solid var(--blue);outline-offset:-1px}
+  .inline-txt{border:none;background:transparent;font-size:12px;width:110px;padding:4px 6px;font-family:inherit;color:#555;border-radius:4px;transition:.1s}
+  .inline-txt:focus{background:#fff;outline:2px solid var(--blue);outline-offset:-1px}
+  .kij:hover{background:#f0f4ff}
+  .kij:focus{background:#fff;outline:2px solid var(--blue);outline-offset:-1px}
+  .kij.num{text-align:right;width:60px}
+  .kij-sel{border:none;background:transparent;font-size:11px;width:100%;padding:4px 4px;cursor:pointer;border-radius:4px;transition:.1s}
+  .kij-sel:hover{background:#f0f4ff}
+  .kij-sel:focus{background:#fff;outline:2px solid var(--blue);outline-offset:-1px}
+  .biko-wrap{overflow:hidden;max-height:0;transition:max-height .2s ease}
+  .biko-wrap.open{max-height:80px}
+  .biko-wrap textarea{width:100%;padding:5px 8px;border:none;border-top:1px dashed #c0d0ff;font-size:12px;resize:none;font-family:inherit;background:#f4f7ff;color:#333}
+  .btn-biko{width:28px;height:28px;border:none;background:transparent;cursor:pointer;font-size:13px;border-radius:4px;color:#aaa;transition:.1s}
+  .btn-biko:hover{background:#f0f4ff;color:#555}
+  .btn-biko.active{color:#1877f2}
+  .btn-del-row{width:28px;height:28px;border:none;background:transparent;cursor:pointer;font-size:12px;color:#ccc;border-radius:4px;transition:.1s}
+  .btn-del-row:hover{background:#fff2f0;color:#f5222d}
+  .taisho-badge{display:inline-block;padding:2px 8px;border-radius:10px;font-size:10px;font-weight:700}
+  /* ── Role-based UI ── */
+  body.role-viewer .form-write-card,
+  body.role-director .form-write-card { display:none !important; }
+  body.role-viewer .tab-btn-settings,
+  body.role-director .tab-btn-settings { display:none !important; }
+  body.role-viewer .btn-danger,
+  body.role-viewer .btn-primary { display:none !important; }
+  .dir-comment-area { display:none; }
+  body.role-director .dir-comment-area { display:block; }
+  .dir-comment-show { display:none; }
+  body.role-viewer .dir-comment-show,
+  body.role-director .dir-comment-show { display:block; }
+  .role-badge-director{background:#722ed1;color:#fff;padding:1px 8px;border-radius:10px;font-size:10px;font-weight:700;display:inline-block}
+  .role-badge-viewer{background:#8c8c8c;color:#fff;padding:1px 8px;border-radius:10px;font-size:10px;font-weight:700;display:inline-block}
+
+  /* ── LOGIN OVERLAY ── */
+  #loginOverlay{position:fixed;inset:0;background:linear-gradient(135deg,#1877f2,#1558b0);z-index:9999;display:flex;align-items:center;justify-content:center}
+  .login-box{background:#fff;border-radius:16px;padding:36px 40px;width:320px;text-align:center;box-shadow:0 8px 40px rgba(0,0,0,.25)}
+  .login-box h2{font-size:20px;font-weight:800;color:#222;margin-bottom:6px}
+  .login-box p{font-size:13px;color:var(--gray);margin-bottom:22px}
+  .login-box select{width:100%;padding:10px 12px;border:1.5px solid var(--border);border-radius:8px;font-size:14px;margin-bottom:16px;background:#fafafa}
+  .login-box select:focus{outline:none;border-color:var(--blue);background:#fff}
+  .login-box .btn{width:100%;padding:11px;font-size:14px;border-radius:8px}
+
+  /* ── HEADER USER AREA ── */
+  #headerUser{display:flex;align-items:center;gap:8px;margin-left:auto}
+  #userBadge{background:rgba(255,255,255,.2);border:1.5px solid rgba(255,255,255,.5);border-radius:20px;padding:4px 12px;font-size:12px;font-weight:700;color:#fff;white-space:nowrap}
+  #adminBadge{background:#ffd700;color:#333;border-radius:20px;padding:2px 8px;font-size:10px;font-weight:800}
+  #bellBtn{position:relative;background:transparent;border:1.5px solid rgba(255,255,255,.6);border-radius:20px;padding:5px 12px;color:#fff;cursor:pointer;font-size:13px;transition:.2s}
+  #bellBtn:hover{background:rgba(255,255,255,.15)}
+  #bellBadge{position:absolute;top:-5px;right:-5px;background:#f5222d;color:#fff;border-radius:50%;width:16px;height:16px;font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;display:none}
+  #logoutBtn{background:transparent;border:1.5px solid rgba(255,255,255,.5);border-radius:20px;padding:4px 10px;color:#fff;cursor:pointer;font-size:12px;transition:.2s}
+  #logoutBtn:hover{background:rgba(255,255,255,.15)}
+
+  /* ── EDIT MODE BANNER ── */
+  #editBanner{display:none;background:#fff7e6;border:1.5px solid #ffd591;border-radius:8px;padding:10px 16px;margin-bottom:12px;font-size:13px;font-weight:700;color:#d46b08;display:flex;align-items:center;gap:10px}
+  #editBanner.show{display:flex}
+
+  /* ── REQUEST MODAL ── */
+  #reqOverlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:8000;align-items:center;justify-content:center}
+  #reqOverlay.show{display:flex}
+  #reqModal{background:#fff;border-radius:14px;width:680px;max-width:94vw;max-height:80vh;display:flex;flex-direction:column;box-shadow:0 8px 40px rgba(0,0,0,.25)}
+  #reqModalHead{padding:18px 22px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px}
+  #reqModalHead h3{font-size:15px;font-weight:800;flex:1}
+  #reqModalBody{overflow-y:auto;padding:18px 22px;flex:1}
+  .req-card{border:1px solid var(--border);border-radius:8px;padding:14px 16px;margin-bottom:10px}
+  .req-card-head{display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+  .req-badge{padding:2px 8px;border-radius:12px;font-size:11px;font-weight:700}
+  .req-badge.edit{background:#e6f4ff;color:#0958d9;border:1px solid #91caff}
+  .req-badge.delete{background:#fff2f0;color:#cf1322;border:1px solid #ffa39e}
+  .req-badge.pending{background:#fff7e6;color:#d46b08;border:1px solid #ffd591}
+  .req-badge.approved{background:#f6ffed;color:#389e0d;border:1px solid #b7eb8f}
+  .req-badge.rejected{background:#f5f5f5;color:#8c8c8c;border:1px solid #d9d9d9}
+  .req-diff{font-size:12px;background:#fafafa;border-radius:6px;padding:8px 10px;border:1px solid var(--border);margin-top:6px}
+  .req-actions{display:flex;gap:8px;margin-top:10px}
+</style>
+</head>
+<body>
+<!-- LOGIN OVERLAY -->
+<div id="loginOverlay">
+  <div class="login-box">
+    <h2>📊 SNS Tracking</h2>
+    <p id="loginSubtitle">Ohayo Recruitment Dashboard</p>
+    <select id="loginSelect">
+      <option value="">-- Chọn tên / 名前を選択 --</option>
+    </select>
+    <button class="btn btn-primary" onclick="doLogin()">🚀 Vào Dashboard</button>
+  </div>
+</div>
+
+<!-- REQUEST MODAL -->
+<div id="reqOverlay" onclick="if(event.target===this)toggleReqModal()">
+  <div id="reqModal">
+    <div id="reqModalHead">
+      <h3 id="reqModalTitle">🔔 Yêu cầu chỉnh sửa</h3>
+      <button class="btn btn-ghost btn-sm" onclick="toggleReqModal()">✕</button>
+    </div>
+    <div id="reqModalBody"></div>
+  </div>
+</div>
+
+<header>
+  <h1>📊 SNS Tracking Dashboard</h1>
+  <span id="headerDate"></span>
+  <div id="headerUser">
+    <span id="userBadge" style="display:none"></span>
+    <span id="adminBadge" style="display:none">ADMIN</span>
+    <button id="bellBtn" onclick="toggleReqModal()" style="display:none">🔔 <span id="bellBadge"></span></button>
+    <button id="langBtn" onclick="toggleLang()">🇯🇵 日本語</button>
+    <button id="logoutBtn" onclick="doLogout()" style="display:none" data-i18n="logout_btn"></button>
+  </div>
+</header>
+
+<div class="tabs">
+  <button class="tab-btn active" onclick="switchTab('daily')"   data-i18n="tab_daily"></button>
+  <button class="tab-btn"        onclick="switchTab('weekly')"  data-i18n="tab_weekly"></button>
+  <button class="tab-btn"        onclick="switchTab('monthly')" data-i18n="tab_monthly"></button>
+  <button class="tab-btn"        onclick="switchTab('nippou')"  data-i18n="tab_nippou"></button>
+  <button class="tab-btn"        onclick="switchTab('saiyo')"   data-i18n="tab_saiyo"></button>
+  <button class="tab-btn tab-btn-settings" onclick="switchTab('settings')"data-i18n="tab_settings"></button>
+</div>
+
+<!-- ══════ TAB 1 – NHẬP LIỆU / 日次入力 ══════ -->
+<div id="tab-daily" class="tab-content active">
+  <div class="card form-write-card">
+    <h3 data-i18n="daily_new"></h3>
+    <div id="editBanner">✏️ <span id="editBannerText">EDIT MODE</span> — <button class="btn btn-ghost btn-sm" onclick="cancelEditEntry()">✕ Huỷ</button></div>
+    <div id="formAlert"></div>
+    <div class="form-row">
+      <div class="form-group">
+        <label data-i18n="date_label"></label>
+        <input type="date" id="f_date">
+      </div>
+      <div class="form-group">
+        <label data-i18n="member"></label>
+        <select id="f_member" onchange="updatePageSelect()"></select>
+      </div>
+      <div class="form-group">
+        <label data-i18n="page_label"></label>
+        <select id="f_page"></select>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label data-i18n="daily_posts_label"></label>
+        <input type="number" id="f_posts" min="0" placeholder="0">
+      </div>
+      <div class="form-group">
+        <label data-i18n="daily_applicants_label"></label>
+        <input type="number" id="f_applicants" min="0" placeholder="0">
+      </div>
+      <div class="form-group">
+        <label data-i18n="daily_conv_label"></label>
+        <input type="number" id="f_conversations" min="0" placeholder="0">
+      </div>
+      <div class="form-group">
+        <label data-i18n="daily_inter_label"></label>
+        <input type="number" id="f_interactions" min="0" placeholder="0">
+      </div>
+    </div>
+    <div class="form-row" style="align-items:flex-end">
+      <div class="form-group" style="max-width:200px">
+        <label data-i18n="note"></label>
+        <input type="text" id="f_note" data-i18n-ph="daily_note_ph">
+      </div>
+      <button class="btn btn-primary" onclick="submitEntry()" data-i18n="save_btn"></button>
+      <button class="btn btn-ghost"   onclick="clearForm()"   data-i18n="clear_btn"></button>
+    </div>
+  </div>
+  <div class="card">
+    <h3 data-i18n="daily_table_title"></h3>
+    <div class="form-row" style="margin-bottom:14px">
+      <div class="form-group" style="max-width:160px">
+        <label data-i18n="daily_filter_date"></label>
+        <input type="date" id="filter_date" onchange="renderDailyTable()">
+      </div>
+      <div class="form-group" style="max-width:180px">
+        <label data-i18n="member"></label>
+        <select id="filter_member" onchange="renderDailyTable()"></select>
+      </div>
+      <div class="form-group" style="max-width:150px">
+        <label data-i18n="platform"></label>
+        <select id="filter_platform" onchange="renderDailyTable()">
+          <option value="" data-i18n="all"></option>
+          <option>Facebook</option><option>TikTok</option><option>Threads</option>
+        </select>
+      </div>
+      <div style="align-self:flex-end">
+        <button class="btn btn-ghost btn-sm" onclick="clearFilters()" data-i18n="daily_clear_filter"></button>
+      </div>
+    </div>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr>
+          <th data-i18n="date_label"></th>
+          <th data-i18n="member"></th>
+          <th data-i18n="page_short"></th>
+          <th data-i18n="platform"></th>
+          <th class="num" data-i18n="posts"></th>
+          <th class="num" data-i18n="applicants"></th>
+          <th class="num" data-i18n="conversations"></th>
+          <th class="num" data-i18n="interactions"></th>
+          <th data-i18n="note"></th>
+          <th></th>
+        </tr></thead>
+        <tbody id="dailyTableBody"></tbody>
+        <tfoot id="dailyTableFoot"></tfoot>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ══════ TAB 2 – TUẦN / 週間 ══════ -->
+<div id="tab-weekly" class="tab-content">
+  <div class="week-nav">
+    <button onclick="changeWeek(-1)"     data-i18n="week_prev"></button>
+    <span class="week-label" id="weekLabel"></span>
+    <button onclick="changeWeek(1)"      data-i18n="week_next"></button>
+    <button class="btn btn-ghost btn-sm" onclick="jumpToCurrentWeek()" data-i18n="week_current"></button>
+  </div>
+  <div class="stat-grid" id="weekStats"></div>
+  <div class="card">
+    <h3 data-i18n="week_follow_title"></h3>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr>
+          <th data-i18n="member"></th>
+          <th data-i18n="page_short"></th>
+          <th data-i18n="platform"></th>
+          <th class="num" data-i18n="week_follow_this"></th>
+          <th class="num" data-i18n="week_follow_prev"></th>
+          <th class="num">+/-</th>
+        </tr></thead>
+        <tbody id="followTableBody"></tbody>
+      </table>
+    </div>
+    <div style="margin-top:12px">
+      <button class="btn btn-success" onclick="saveFollowData()" data-i18n="week_follow_save"></button>
+    </div>
+  </div>
+  <div class="card">
+    <h3 data-i18n="week_member_title"></h3>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr>
+          <th data-i18n="member"></th>
+          <th data-i18n="platform"></th>
+          <th class="num" data-i18n="posts"></th>
+          <th class="num" data-i18n="applicants"></th>
+          <th class="num" data-i18n="conversations"></th>
+          <th class="num" data-i18n="interactions"></th>
+        </tr></thead>
+        <tbody id="weeklyMemberBody"></tbody>
+        <tfoot id="weeklyFoot"></tfoot>
+      </table>
+    </div>
+  </div>
+  <div class="card" id="weekOutreachCard">
+    <h3 data-i18n="outreach_week_title"></h3>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr>
+          <th data-i18n="member"></th>
+          <th class="num" data-i18n="nippou_fb_comment"></th>
+          <th class="num" data-i18n="nippou_group_post"></th>
+          <th class="num" data-i18n="nippou_dm"></th>
+          <th class="num" data-i18n="nippou_call"></th>
+          <th class="num" data-i18n="nippou_interview_set"></th>
+        </tr></thead>
+        <tbody id="weekOutreachBody"></tbody>
+        <tfoot id="weekOutreachFoot"></tfoot>
+      </table>
+    </div>
+  </div>
+  <div class="grid2">
+    <div class="card">
+      <h3 data-i18n="week_chart1"></h3>
+      <div class="chart-wrap"><canvas id="chartWeekPosts"></canvas></div>
+    </div>
+    <div class="card">
+      <h3 data-i18n="week_chart2"></h3>
+      <div class="chart-wrap"><canvas id="chartWeekApplicants"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════ TAB 3 – THÁNG / 月次 ══════ -->
+<div id="tab-monthly" class="tab-content">
+  <div class="month-nav">
+    <button onclick="changeMonth(-1)"    data-i18n="month_prev"></button>
+    <span class="month-label" id="monthLabel"></span>
+    <button onclick="changeMonth(1)"     data-i18n="month_next"></button>
+    <button class="btn btn-ghost btn-sm" onclick="jumpToCurrentMonth()" data-i18n="month_current"></button>
+  </div>
+  <div class="stat-grid" id="monthStats"></div>
+  <div class="card">
+    <h3 data-i18n="month_member_title"></h3>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr>
+          <th data-i18n="member"></th>
+          <th data-i18n="platform"></th>
+          <th class="num" data-i18n="posts"></th>
+          <th class="num" data-i18n="applicants"></th>
+          <th class="num" data-i18n="conversations"></th>
+          <th class="num" data-i18n="interactions"></th>
+          <th class="num" data-i18n="month_follow_end"></th>
+        </tr></thead>
+        <tbody id="monthlyMemberBody"></tbody>
+        <tfoot id="monthlyFoot"></tfoot>
+      </table>
+    </div>
+  </div>
+  <div class="card" id="monthOutreachCard">
+    <h3 data-i18n="outreach_month_title"></h3>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr>
+          <th data-i18n="member"></th>
+          <th class="num" data-i18n="nippou_fb_comment"></th>
+          <th class="num" data-i18n="nippou_group_post"></th>
+          <th class="num" data-i18n="nippou_dm"></th>
+          <th class="num" data-i18n="nippou_call"></th>
+          <th class="num" data-i18n="nippou_interview_set"></th>
+        </tr></thead>
+        <tbody id="monthOutreachBody"></tbody>
+        <tfoot id="monthOutreachFoot"></tfoot>
+      </table>
+    </div>
+  </div>
+  <div class="card">
+    <h3 data-i18n="month_plat_title"></h3>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr>
+          <th data-i18n="platform"></th>
+          <th class="num" data-i18n="posts"></th>
+          <th class="num" data-i18n="applicants"></th>
+          <th class="num" data-i18n="conversations"></th>
+          <th class="num" data-i18n="interactions"></th>
+        </tr></thead>
+        <tbody id="monthlyPlatBody"></tbody>
+      </table>
+    </div>
+  </div>
+  <div class="grid2">
+    <div class="card">
+      <h3 data-i18n="month_chart1"></h3>
+      <div class="chart-wrap"><canvas id="chartMonthPosts"></canvas></div>
+    </div>
+    <div class="card">
+      <h3 data-i18n="month_chart2"></h3>
+      <div class="chart-wrap"><canvas id="chartMonthApp"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════ TAB 4 – 日報 ══════ -->
+<div id="tab-nippou" class="tab-content">
+  <div class="card form-write-card">
+    <h3 data-i18n="nippou_write_title"></h3>
+    <div id="nippouAlert"></div>
+    <datalist id="companyList"></datalist>
+    <div class="form-row">
+      <div class="form-group" style="max-width:160px">
+        <label data-i18n="date_label"></label>
+        <input type="date" id="n_date">
+      </div>
+      <div class="form-group" style="max-width:220px">
+        <label data-i18n="member"></label>
+        <select id="n_member" onchange="loadKyujinTemplate()"></select>
+      </div>
+    </div>
+    <div style="background:#f9fafb;border:1px solid var(--border);border-radius:8px;padding:16px;margin-bottom:14px">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
+        <span style="font-size:13px;font-weight:700;color:#444" data-i18n="nippou_kyujin_label"></span>
+        <button class="btn btn-ghost btn-sm" onclick="addKyujinRow()" style="font-size:11px" data-i18n="nippou_add_job"></button>
+        <button class="btn btn-ghost btn-sm" onclick="showCompanyManager()" style="font-size:11px;margin-left:auto" data-i18n="nippou_company_list"></button>
+      </div>
+      <!-- Company manager (inline) -->
+      <div id="companyManager" style="display:none;background:#fff;border:1px solid var(--border);border-radius:6px;padding:10px 12px;margin-bottom:10px">
+        <div style="font-size:12px;font-weight:700;color:#555;margin-bottom:8px" data-i18n="nippou_company_list_inner"></div>
+        <div id="companyTagList" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px"></div>
+        <div style="display:flex;gap:6px">
+          <input type="text" id="newCompanyInput" placeholder="企業名を入力..." style="flex:1;padding:6px 10px;border:1px solid var(--border);border-radius:6px;font-size:13px">
+          <button class="btn btn-primary btn-sm" onclick="addCompanyFromInput()">+ 追加</button>
+        </div>
+      </div>
+      <!-- Inline editable table -->
+      <div style="overflow-x:auto">
+        <table class="kyujin-tbl">
+          <thead><tr>
+            <th style="width:28px">#</th>
+            <th data-i18n="nippou_col_job"></th>
+            <th style="width:100px" data-i18n="nippou_col_taisho"></th>
+            <th data-i18n="nippou_col_company"></th>
+            <th data-i18n="nippou_col_jusho"></th>
+            <th class="num" style="width:60px" data-i18n="nippou_col_boshu"></th>
+            <th class="num" style="width:52px" data-i18n="nippou_col_obo"></th>
+            <th class="num" style="width:52px" data-i18n="nippou_col_mensetsu"></th>
+            <th class="num" style="width:52px" data-i18n="nippou_col_saiyo"></th>
+            <th style="width:30px"></th>
+            <th style="width:30px"></th>
+          </tr></thead>
+          <tbody id="kyujinRows"></tbody>
+        </table>
+      </div>
+    </div>
+    <div style="background:#f0f7ff;border:1px solid #c3dafe;border-radius:8px;padding:14px 16px;margin-bottom:14px">
+      <div style="font-size:13px;font-weight:700;color:#2c5282;margin-bottom:12px" data-i18n="nippou_outreach_title"></div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px">
+        <div class="form-group" style="margin-bottom:0">
+          <label style="font-size:11px" data-i18n="nippou_fb_comment"></label>
+          <input type="number" id="n_fb_comment" min="0" style="width:100%;padding:6px 8px;border:1px solid var(--border);border-radius:6px;font-size:14px;text-align:right" placeholder="0">
+        </div>
+        <div class="form-group" style="margin-bottom:0">
+          <label style="font-size:11px" data-i18n="nippou_group_post"></label>
+          <input type="number" id="n_group_post" min="0" style="width:100%;padding:6px 8px;border:1px solid var(--border);border-radius:6px;font-size:14px;text-align:right" placeholder="0">
+        </div>
+        <div class="form-group" style="margin-bottom:0">
+          <label style="font-size:11px" data-i18n="nippou_dm"></label>
+          <input type="number" id="n_dm" min="0" style="width:100%;padding:6px 8px;border:1px solid var(--border);border-radius:6px;font-size:14px;text-align:right" placeholder="0">
+        </div>
+        <div class="form-group" style="margin-bottom:0">
+          <label style="font-size:11px" data-i18n="nippou_call"></label>
+          <input type="number" id="n_call" min="0" style="width:100%;padding:6px 8px;border:1px solid var(--border);border-radius:6px;font-size:14px;text-align:right" placeholder="0">
+        </div>
+        <div class="form-group" style="margin-bottom:0">
+          <label style="font-size:11px" data-i18n="nippou_interview_set"></label>
+          <input type="number" id="n_interview_set" min="0" style="width:100%;padding:6px 8px;border:1px solid var(--border);border-radius:6px;font-size:14px;text-align:right" placeholder="0">
+        </div>
+      </div>
+    </div>
+    <div class="form-group" style="margin-bottom:12px">
+      <label data-i18n="nippou_kizuki"></label>
+      <textarea id="n_kizuki" rows="3" style="width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:6px;font-size:13px;resize:vertical;font-family:inherit" data-i18n-ph="nippou_kizuki_ph"></textarea>
+    </div>
+    <div class="form-group" style="margin-bottom:12px">
+      <label data-i18n="nippou_kaizen"></label>
+      <textarea id="n_kaizen" rows="3" style="width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:6px;font-size:13px;resize:vertical;font-family:inherit" data-i18n-ph="nippou_kaizen_ph"></textarea>
+    </div>
+    <div class="form-group" style="margin-bottom:16px">
+      <label data-i18n="nippou_soudan"></label>
+      <textarea id="n_soudan" rows="3" style="width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:6px;font-size:13px;resize:vertical;font-family:inherit" data-i18n-ph="nippou_soudan_ph"></textarea>
+    </div>
+    <div style="display:flex;gap:8px">
+      <button class="btn btn-primary" onclick="submitNippou()" data-i18n="nippou_save_btn"></button>
+      <button class="btn btn-ghost"   onclick="clearNippouForm()" data-i18n="clear_btn"></button>
+    </div>
+  </div>
+  <div class="card">
+    <h3 data-i18n="nippou_history_title"></h3>
+    <div class="form-row" style="margin-bottom:14px">
+      <div class="form-group" style="max-width:200px">
+        <label data-i18n="nippou_filter_member"></label>
+        <select id="nf_member" onchange="renderNippouList()"></select>
+      </div>
+      <div class="form-group" style="max-width:160px">
+        <label data-i18n="date_label"></label>
+        <input type="date" id="nf_date" onchange="renderNippouList()">
+      </div>
+      <div style="align-self:flex-end">
+        <button class="btn btn-ghost btn-sm" onclick="clearNippouFilters()" data-i18n="nippou_filter_clear"></button>
+      </div>
+    </div>
+    <div id="nippouList"></div>
+  </div>
+  <!-- Director general daily comment card -->
+  <div class="card dir-comment-area" id="dirGeneralCard">
+    <h3 data-i18n="dir_general_comment_title"></h3>
+    <p style="font-size:12px;color:var(--gray);margin-bottom:10px" data-i18n="dir_general_comment_desc"></p>
+    <div style="display:flex;gap:8px;margin-bottom:10px">
+      <input type="date" id="dir_comment_date" style="padding:6px 10px;border:1px solid var(--border);border-radius:6px;font-size:13px">
+      <button class="btn btn-primary btn-sm" onclick="saveDirGeneralComment()" data-i18n="dir_general_comment_save"></button>
+    </div>
+    <textarea id="dir_general_text" rows="4" style="width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:6px;font-size:13px;resize:vertical;font-family:inherit" data-i18n-ph="dir_general_comment_ph"></textarea>
+  </div>
+</div>
+
+<!-- ══════ TAB 5 – 採用リスト ══════ -->
+<div id="tab-saiyo" class="tab-content">
+  <!-- FORM -->
+  <div class="card form-write-card">
+    <h3 data-i18n="saiyo_new"></h3>
+    <div id="saiyoAlert"></div>
+    <!-- Row 1: 基本情報 -->
+    <div class="form-row">
+      <div class="form-group" style="max-width:180px">
+        <label data-i18n="saiyo_candidate"></label>
+        <input type="text" id="s_candidate" data-i18n-ph="saiyo_candidate_ph">
+      </div>
+      <div class="form-group" style="max-width:110px">
+        <label data-i18n="saiyo_status"></label>
+        <select id="s_status">
+          <option value="内定">内定</option>
+          <option value="入社待ち">入社待ち</option>
+          <option value="入社済み">入社済み</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label data-i18n="saiyo_company"></label>
+        <input type="text" id="s_company" data-i18n-ph="saiyo_company_ph" list="saiyoCompanyList">
+        <datalist id="saiyoCompanyList"></datalist>
+      </div>
+      <div class="form-group">
+        <label data-i18n="saiyo_job"></label>
+        <input type="text" id="s_job" data-i18n-ph="saiyo_job_ph">
+      </div>
+    </div>
+    <!-- Row 2: 日付 -->
+    <div class="form-row">
+      <div class="form-group" style="max-width:150px">
+        <label data-i18n="saiyo_interview_date"></label>
+        <input type="date" id="s_interview_date">
+      </div>
+      <div class="form-group" style="max-width:150px">
+        <label data-i18n="saiyo_start_date"></label>
+        <input type="date" id="s_start_date">
+      </div>
+      <div class="form-group" style="max-width:110px">
+        <label data-i18n="saiyo_gender"></label>
+        <select id="s_gender">
+          <option value="">—</option>
+          <option value="男">男</option>
+          <option value="女">女</option>
+        </select>
+      </div>
+      <div class="form-group" style="max-width:140px">
+        <label data-i18n="saiyo_nationality"></label>
+        <input type="text" id="s_nationality" list="nationalityList" data-i18n-ph="saiyo_nationality_ph">
+        <datalist id="nationalityList">
+          <option value="ベトナム"><option value="フィリピン">
+          <option value="インドネシア"><option value="ミャンマー">
+          <option value="タイ"><option value="カンボジア"><option value="中国">
+        </datalist>
+      </div>
+      <div class="form-group" style="max-width:150px">
+        <label data-i18n="saiyo_dob"></label>
+        <input type="date" id="s_dob">
+      </div>
+    </div>
+    <!-- Row 3: 連絡先 -->
+    <div class="form-row">
+      <div class="form-group" style="max-width:160px">
+        <label data-i18n="saiyo_phone"></label>
+        <input type="text" id="s_phone" placeholder="090-0000-0000">
+      </div>
+      <div class="form-group">
+        <label>Email</label>
+        <input type="text" id="s_email" placeholder="example@email.com">
+      </div>
+      <div class="form-group">
+        <label>FB URL</label>
+        <input type="text" id="s_fburl" placeholder="https://facebook.com/...">
+      </div>
+      <div class="form-group">
+        <label data-i18n="saiyo_address"></label>
+        <input type="text" id="s_address" data-i18n-ph="saiyo_address_ph">
+      </div>
+    </div>
+    <!-- Row 4: 管理情報 -->
+    <div class="form-row">
+      <div class="form-group" style="max-width:160px">
+        <label data-i18n="saiyo_channel"></label>
+        <select id="s_channel">
+          <option value="">—</option>
+          <option>Facebook</option><option>TikTok</option><option>Threads</option><option>その他</option>
+        </select>
+      </div>
+      <div class="form-group" style="max-width:180px">
+        <label data-i18n="member"></label>
+        <select id="s_member"></select>
+      </div>
+      <div class="form-group">
+        <label data-i18n="note"></label>
+        <input type="text" id="s_note" data-i18n-ph="daily_note_ph">
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:4px">
+      <button class="btn btn-primary" onclick="submitSaiyo()" data-i18n="save_btn"></button>
+      <button class="btn btn-ghost"   onclick="clearSaiyoForm()" data-i18n="clear_btn"></button>
+    </div>
+  </div>
+
+  <!-- STATS -->
+  <div class="stat-grid" id="saiyoStats"></div>
+
+  <!-- LIST -->
+  <div class="card">
+    <h3 data-i18n="saiyo_list_title"></h3>
+    <div class="form-row" style="margin-bottom:14px">
+      <div class="form-group" style="max-width:160px">
+        <label data-i18n="saiyo_filter_month"></label>
+        <input type="month" id="sf_month" onchange="renderSaiyoList()">
+      </div>
+      <div class="form-group" style="max-width:180px">
+        <label data-i18n="member"></label>
+        <select id="sf_member" onchange="renderSaiyoList()"></select>
+      </div>
+      <div class="form-group" style="max-width:150px">
+        <label data-i18n="saiyo_filter_status"></label>
+        <select id="sf_status" onchange="renderSaiyoList()">
+          <option value="" data-i18n="saiyo_all_status"></option>
+          <option value="内定">内定</option>
+          <option value="入社待ち">入社待ち</option>
+          <option value="入社済み">入社済み</option>
+        </select>
+      </div>
+      <div class="form-group" style="max-width:140px">
+        <label data-i18n="saiyo_channel"></label>
+        <select id="sf_channel" onchange="renderSaiyoList()">
+          <option value="" data-i18n="all"></option>
+          <option>Facebook</option><option>TikTok</option><option>Threads</option><option>その他</option>
+        </select>
+      </div>
+      <div style="align-self:flex-end">
+        <button class="btn btn-ghost btn-sm" onclick="clearSaiyoFilters()" data-i18n="daily_clear_filter"></button>
+      </div>
+    </div>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr>
+          <th style="width:36px">No.</th>
+          <th data-i18n="saiyo_candidate"></th>
+          <th data-i18n="saiyo_status"></th>
+          <th data-i18n="saiyo_company"></th>
+          <th data-i18n="saiyo_job"></th>
+          <th data-i18n="saiyo_interview_date"></th>
+          <th data-i18n="saiyo_start_date"></th>
+          <th data-i18n="saiyo_gender"></th>
+          <th data-i18n="saiyo_nationality"></th>
+          <th data-i18n="saiyo_dob"></th>
+          <th data-i18n="saiyo_phone"></th>
+          <th>Email</th>
+          <th>FB URL</th>
+          <th data-i18n="saiyo_address"></th>
+          <th data-i18n="saiyo_channel"></th>
+          <th data-i18n="member"></th>
+          <th data-i18n="note"></th>
+          <th></th>
+        </tr></thead>
+        <tbody id="saiyoTableBody"></tbody>
+        <tfoot id="saiyoTableFoot"></tfoot>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ══════ TAB 6 – CÀI ĐẶT / 設定 ══════ -->
+<div id="tab-settings" class="tab-content">
+  <div class="card">
+    <h3 data-i18n="settings_title"></h3>
+    <p style="font-size:12px;color:var(--gray);margin-bottom:14px" data-i18n="settings_desc"></p>
+    <div id="memberList"></div>
+    <button class="btn btn-ghost" onclick="addMember()" style="margin-top:8px" data-i18n="settings_add_member"></button>
+  </div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap">
+    <button class="btn btn-primary" onclick="saveSettings()"                              data-i18n="settings_save"></button>
+    <button class="btn btn-ghost"   onclick="exportData()"                                data-i18n="settings_export"></button>
+    <button class="btn btn-ghost"   onclick="document.getElementById('importFile').click()" data-i18n="settings_import"></button>
+    <input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(event)">
+    <button class="btn btn-danger"  onclick="resetAllData()"                              data-i18n="settings_reset"></button>
+  </div>
+  <p style="font-size:11px;color:var(--gray);margin-top:10px" data-i18n="settings_tip"></p>
+</div>
+
+<script>
+// ══════════════════════════════════════════════════
+//  TRANSLATIONS
+// ══════════════════════════════════════════════════
+const TRANS = {
+  vi: {
+    tab_daily:'📝 Nhập liệu hàng ngày', tab_weekly:'📅 Báo cáo tuần',
+    tab_monthly:'📆 Tổng kết tháng', tab_nippou:'📝 Báo cáo hàng ngày', tab_settings:'⚙️ Cài đặt',
+    choose:'-- Chọn --', choose_member_first:'-- Chọn thành viên trước --',
+    all:'Tất cả', save_btn:'💾 Lưu', clear_btn:'Xoá trắng', remove:'Xoá',
+    nodata:'Không có dữ liệu', no_data_yet:'Chưa có dữ liệu',
+    total:'Tổng', note:'Ghi chú', member:'Thành viên', platform:'Nền tảng',
+    date_label:'Ngày', page_label:'Page / Tài khoản', page_short:'Page',
+    posts:'Bài đăng', applicants:'Ứng tuyển', conversations:'Trao đổi',
+    interactions:'Tương tác', entries:'Lượt nhập',
+    daily_new:'➕ Nhập số liệu mới',
+    daily_posts_label:'🗒 Số bài đăng', daily_applicants_label:'👤 Ứng viên ứng tuyển',
+    daily_conv_label:'💬 Ứng viên trao đổi', daily_inter_label:'❤️ Lượt tương tác',
+    daily_note_ph:'Tuỳ chọn', daily_table_title:'📋 Dữ liệu đã nhập',
+    daily_filter_date:'Lọc theo ngày', daily_clear_filter:'Bỏ lọc', daily_rows:'dòng',
+    week_prev:'◀ Tuần trước', week_next:'Tuần sau ▶', week_current:'Tuần này',
+    week_follow_title:'👥 Số Follow (cập nhật cuối tuần)',
+    week_follow_this:'Follow tuần này', week_follow_prev:'Tuần trước',
+    week_follow_save:'💾 Lưu Follow', week_member_title:'📊 Thống kê theo thành viên',
+    week_nodata:'Không có dữ liệu trong tuần này',
+    week_chart1:'📈 Bài đăng & Tương tác', week_chart2:'👥 Ứng viên tuần',
+    month_prev:'◀ Tháng trước', month_next:'Tháng sau ▶', month_current:'Tháng này',
+    month_member_title:'📊 Tổng hợp theo thành viên',
+    month_plat_title:'🌐 Tổng hợp theo nền tảng',
+    month_follow_end:'Follow cuối kỳ', month_nodata:'Không có dữ liệu tháng này',
+    month_chart1:'📈 Xu hướng bài đăng theo tuần',
+    month_chart2:'👥 Xu hướng ứng viên theo tuần',
+    nippou_write_title:'✍️ Viết báo cáo',
+    nippou_kyujin_label:'📋 Phụ trách job',
+    nippou_add_job:'+ Thêm Job',
+    nippou_company_list:'🏢 List xí nghiệp',
+    nippou_company_list_inner:'🏢 Danh sách xí nghiệp',
+    nippou_col_job:'Tên job', nippou_col_taisho:'Đối tượng',
+    nippou_col_company:'Tên xí nghiệp', nippou_col_jusho:'Địa chỉ',
+    nippou_col_boshu:'Tuyển', nippou_col_obo:'Ứng tuyển',
+    nippou_col_mensetsu:'Phỏng vấn', nippou_col_saiyo:'Nhận việc',
+    outreach_week_title:'📣 Tổng hợp hoạt động tuyển dụng (tuần)',
+    outreach_month_title:'📣 Tổng hợp hoạt động tuyển dụng (tháng)',
+    outreach_nodata:'Chưa có báo cáo nào trong kỳ này.',
+    nippou_outreach_title:'📣 Hoạt động tuyển dụng trong ngày',
+    nippou_fb_comment:'FB Comment', nippou_group_post:'Đăng nhóm',
+    nippou_dm:'DM gửi đi', nippou_call:'Cuộc gọi ứng viên',
+    nippou_interview_set:'Lịch PV đặt được',
+    nippou_kizuki:'💡 Điểm nhận thấy trong ngày',
+    nippou_kaizen:'🎯 Cải thiện & mục tiêu ngày mai',
+    nippou_soudan:'🙋 Vấn đề cần thảo luận / hỗ trợ',
+    nippou_save_btn:'💾 Lưu báo cáo',
+    nippou_history_title:'📂 Báo cáo đã lưu',
+    nippou_kizuki_ph:'VD: Bài đăng nào được phản hồi tốt, ứng viên quan tâm điều gì...',
+    nippou_kaizen_ph:'VD: Thay đổi nội dung bài đăng, tăng DM, đặt lịch phỏng vấn...',
+    nippou_soudan_ph:'Câu hỏi hoặc vấn đề muốn trao đổi với cả nhóm...',
+    nippou_filter_member:'Lọc theo thành viên', nippou_filter_clear:'Bỏ lọc',
+    nippou_nodata:'Chưa có báo cáo nào',
+    settings_title:'👥 Quản lý thành viên & Page',
+    settings_desc:'Thêm / chỉnh sửa thành viên và các page họ quản lý. Bấm <b>Lưu cài đặt</b> sau khi chỉnh xong.',
+    settings_add_member:'+ Thêm thành viên', settings_save:'💾 Lưu cài đặt',
+    settings_export:'📤 Xuất dữ liệu (JSON)', settings_import:'📥 Nhập dữ liệu (JSON)',
+    settings_reset:'🗑 Xoá toàn bộ dữ liệu', settings_add_page:'+ Thêm page',
+    settings_tip:'💡 Xuất JSON để chia sẻ giữa các thành viên. Mỗi người xuất file của mình, gửi cho Kaori để merge.',
+    member_name_ph:'Tên thành viên', page_name_ph:'Tên page',
+    alert_save_ok:'✅ Đã lưu thành công!', alert_required:'Vui lòng chọn Ngày, Thành viên và Page.',
+    alert_follow_saved:'✅ Đã lưu số Follow!', alert_settings_saved:'✅ Đã lưu cài đặt!',
+    confirm_delete_entry:'Xoá dòng dữ liệu này?',
+    confirm_delete_member:'Xoá thành viên này? (Dữ liệu đã nhập vẫn giữ)',
+    confirm_reset1:'⚠️ Xoá TOÀN BỘ dữ liệu? Hành động này không thể hoàn tác!',
+    confirm_reset2:'Xác nhận lần 2: Xoá toàn bộ?',
+    import_config_confirm:'Ghi đè cấu hình thành viên từ file? (Nhấn Cancel để chỉ nhập dữ liệu)',
+    import_error:'❌ File không hợp lệ: ', reset_done:'Đã xoá toàn bộ dữ liệu.',
+    nippou_required:'Vui lòng chọn ngày và thành viên.',
+    nippou_saved:'✅ Đã lưu báo cáo!',
+    confirm_delete_nippou:'Xoá báo cáo này?',
+    chart_posts:'Bài đăng', chart_interactions:'Tương tác',
+    chart_applicants:'Ứng tuyển', chart_conversations:'Trao đổi',
+    import_ok_pre:'✅ Nhập thành công! Đã thêm', import_ok_suf:'bản ghi.',
+    tab_saiyo:'🎉 Trúng tuyển',
+    saiyo_new:'➕ Thêm ứng viên',
+    saiyo_candidate:'氏名', saiyo_nationality:'国籍',
+    saiyo_job:'職種', saiyo_company:'採用企業',
+    saiyo_channel:'流入チャンネル', saiyo_status:'ステータス',
+    saiyo_gender:'性別', saiyo_dob:'生年月日',
+    saiyo_phone:'電話番号', saiyo_address:'住所',
+    saiyo_interview_date:'面接日', saiyo_start_date:'入社日',
+    saiyo_list_title:'📋 採用リスト',
+    saiyo_nodata:'まだ採用者がいません',
+    saiyo_filter_status:'ステータス絞込', saiyo_filter_month:'月',
+    saiyo_all_status:'すべて',
+    saiyo_stat_total:'採用合計', saiyo_stat_offer:'内定',
+    saiyo_stat_waiting:'入社待ち', saiyo_stat_joined:'入社済み',
+    confirm_delete_saiyo:'このデータを削除しますか？',
+    saiyo_saved:'✅ 保存しました！', saiyo_required:'氏名を入力してください。',
+    saiyo_candidate_ph:'例：グエン バン A',
+    saiyo_nationality_ph:'例：ベトナム',
+    saiyo_job_ph:'例：製造スタッフ',
+    saiyo_company_ph:'例：〇〇株式会社',
+    saiyo_address_ph:'例：愛知県名古屋市...',
+    role_member:'Thành viên', role_director:'Giám đốc', role_viewer:'Chỉ xem',
+    dir_general_comment_title:'💬 Nhận xét của Giám đốc',
+    dir_general_comment_desc:'Nhận xét / chỉ đạo chung cho ngày này. Tất cả thành viên sẽ thấy khi xem lại báo cáo.',
+    dir_general_comment_save:'💾 Lưu nhận xét',
+    dir_general_comment_ph:'Nhận xét chung hôm nay...',
+    dir_entry_comment_label:'Nhận xét của Giám đốc',
+    dir_entry_comment_ph:'Nhận xét / phản hồi...',
+    dir_comment_saved:'✅ Đã lưu nhận xét!',
+    logout_btn:'🚪 Đăng xuất',
+    req_modal_title:'🔔 Yêu cầu chỉnh sửa',
+    req_for_you:'Yêu cầu dành cho bạn',
+    req_sent:'Yêu cầu bạn đã gửi',
+    req_no_pending:'Không có yêu cầu nào đang chờ.',
+    req_action_edit:'Sửa', req_action_delete:'Xoá',
+    req_approve:'✅ Chấp nhận', req_reject:'❌ Từ chối',
+    req_pending:'Đang chờ', req_approved:'Đã duyệt', req_rejected:'Đã từ chối',
+    req_send_edit:'📝 Xin sửa', req_send_delete:'🗑 Xin xoá',
+    req_confirm_send:'Gửi yêu cầu sửa đổi đến thành viên này?',
+    req_sent_ok:'✅ Đã gửi yêu cầu!',
+    req_type_entry:'Nhập liệu SNS', req_type_saiyo:'Ứng viên', req_type_nippou:'Báo cáo hàng ngày',
+    edit_mode_entry:'Đang sửa dữ liệu SNS',
+    edit_mode_saiyo:'Đang sửa ứng viên',
+    no_permission:'Bạn không có quyền thực hiện thao tác này.',
+    confirm_delete_entry_own:'Xoá dòng dữ liệu này?',
+  },
+  ja: {
+    tab_daily:'📝 日次入力', tab_weekly:'📅 週間レポート',
+    tab_monthly:'📆 月次まとめ', tab_nippou:'📝 日報', tab_settings:'⚙️ 設定',
+    choose:'-- 選択 --', choose_member_first:'-- 先に担当者を選択 --',
+    all:'すべて', save_btn:'💾 保存', clear_btn:'クリア', remove:'削除',
+    nodata:'データなし', no_data_yet:'データがまだありません',
+    total:'合計', note:'メモ', member:'担当者', platform:'プラットフォーム',
+    date_label:'日付', page_label:'ページ / アカウント', page_short:'ページ',
+    posts:'投稿数', applicants:'応募数', conversations:'会話数',
+    interactions:'エンゲージメント', entries:'入力件数',
+    daily_new:'➕ 新規データ入力',
+    daily_posts_label:'🗒 投稿数', daily_applicants_label:'👤 応募者数',
+    daily_conv_label:'💬 会話中候補者数', daily_inter_label:'❤️ エンゲージメント',
+    daily_note_ph:'任意', daily_table_title:'📋 入力済みデータ',
+    daily_filter_date:'日付で絞り込み', daily_clear_filter:'絞り込み解除', daily_rows:'件',
+    week_prev:'◀ 先週', week_next:'翌週 ▶', week_current:'今週',
+    week_follow_title:'👥 フォロワー数（週末更新）',
+    week_follow_this:'今週のフォロワー', week_follow_prev:'先週',
+    week_follow_save:'💾 フォロワー数を保存', week_member_title:'📊 担当者別統計',
+    week_nodata:'今週のデータがありません',
+    week_chart1:'📈 投稿数 & エンゲージメント', week_chart2:'👥 週間応募者',
+    month_prev:'◀ 先月', month_next:'翌月 ▶', month_current:'今月',
+    month_member_title:'📊 担当者別集計',
+    month_plat_title:'🌐 プラットフォーム別集計',
+    month_follow_end:'期末フォロワー', month_nodata:'今月のデータがありません',
+    month_chart1:'📈 週別投稿トレンド', month_chart2:'👥 週別応募者トレンド',
+    nippou_write_title:'📝 日報を書く',
+    nippou_kyujin_label:'📋 担当求人',
+    nippou_add_job:'+ 求人追加',
+    nippou_company_list:'🏢 企業名リスト',
+    nippou_company_list_inner:'🏢 企業名リスト',
+    nippou_col_job:'求人名', nippou_col_taisho:'対象',
+    nippou_col_company:'企業名', nippou_col_jusho:'住所',
+    nippou_col_boshu:'募集人数', nippou_col_obo:'応募数',
+    nippou_col_mensetsu:'面接', nippou_col_saiyo:'採用',
+    outreach_week_title:'📣 アウトリーチ活動集計（週）',
+    outreach_month_title:'📣 アウトリーチ活動集計（月）',
+    outreach_nodata:'この期間の日報はありません。',
+    nippou_outreach_title:'📣 本日の募集活動',
+    nippou_fb_comment:'FBコメント', nippou_group_post:'グループ投稿',
+    nippou_dm:'DM送信', nippou_call:'候補者通話',
+    nippou_interview_set:'面接設定',
+    nippou_kizuki:'💡 本日の気づき',
+    nippou_kaizen:'🎯 明日の改善・目標',
+    nippou_soudan:'🙋 相談したいこと・困っていること',
+    nippou_save_btn:'💾 日報を保存',
+    nippou_history_title:'📂 過去の日報',
+    nippou_kizuki_ph:'例：どの投稿が反応良かったか、候補者が何を気にしていたか',
+    nippou_kaizen_ph:'例：投稿内容を変える、DM数を増やす、面接1件設定する',
+    nippou_soudan_ph:'チームへの相談・質問など',
+    nippou_filter_member:'担当者で絞り込み', nippou_filter_clear:'絞り込み解除',
+    nippou_nodata:'日報がまだありません',
+    settings_title:'👥 メンバー & ページ管理',
+    settings_desc:'メンバーと担当ページを追加・編集してください。編集後は<b>設定を保存</b>を押してください。',
+    settings_add_member:'+ メンバー追加', settings_save:'💾 設定を保存',
+    settings_export:'📤 データ出力（JSON）', settings_import:'📥 データ取込（JSON）',
+    settings_reset:'🗑 全データ削除', settings_add_page:'+ ページ追加',
+    settings_tip:'💡 JSONでメンバー間のデータ共有ができます。各自がエクスポートしたファイルをKaoriさんに送り、インポートでマージしてください。',
+    member_name_ph:'メンバー名', page_name_ph:'ページ名',
+    alert_save_ok:'✅ 保存しました！', alert_required:'日付・担当者・ページを選択してください。',
+    alert_follow_saved:'✅ フォロワー数を保存しました！', alert_settings_saved:'✅ 設定を保存しました！',
+    confirm_delete_entry:'このデータを削除しますか？',
+    confirm_delete_member:'このメンバーを削除しますか？（入力済みデータは保持されます）',
+    confirm_reset1:'⚠️ 全データを削除しますか？この操作は元に戻せません！',
+    confirm_reset2:'再確認：全データを削除しますか？',
+    import_config_confirm:'ファイルからメンバー設定を上書きしますか？（キャンセルでデータのみ取込）',
+    import_error:'❌ 無効なファイル: ', reset_done:'全データを削除しました。',
+    nippou_required:'日付と担当者を選択してください。',
+    nippou_saved:'✅ 日報を保存しました！',
+    confirm_delete_nippou:'この日報を削除しますか？',
+    chart_posts:'投稿数', chart_interactions:'エンゲージメント',
+    chart_applicants:'応募数', chart_conversations:'会話数',
+    import_ok_pre:'✅ 取込完了！追加件数：', import_ok_suf:'件',
+    tab_saiyo:'🎉 採用リスト',
+    saiyo_new:'➕ 採用者を追加',
+    saiyo_candidate:'氏名', saiyo_nationality:'国籍',
+    saiyo_job:'職種', saiyo_company:'採用企業',
+    saiyo_channel:'流入チャンネル', saiyo_status:'ステータス',
+    saiyo_gender:'性別', saiyo_dob:'生年月日',
+    saiyo_phone:'電話番号', saiyo_address:'住所',
+    saiyo_interview_date:'面接日', saiyo_start_date:'入社日',
+    saiyo_list_title:'📋 採用リスト',
+    saiyo_nodata:'採用者がまだいません',
+    saiyo_filter_status:'ステータスで絞り込み', saiyo_filter_month:'月',
+    saiyo_all_status:'すべてのステータス',
+    saiyo_stat_total:'採用合計', saiyo_stat_offer:'内定',
+    saiyo_stat_waiting:'入社待ち', saiyo_stat_joined:'入社済み',
+    confirm_delete_saiyo:'この採用者を削除しますか？',
+    saiyo_saved:'✅ 保存しました！', saiyo_required:'氏名を入力してください。',
+    saiyo_candidate_ph:'例：グエン バン A',
+    saiyo_nationality_ph:'例：ベトナム',
+    saiyo_job_ph:'例：製造スタッフ',
+    saiyo_company_ph:'例：〇〇株式会社',
+    saiyo_address_ph:'例：愛知県名古屋市...',
+    role_member:'メンバー', role_director:'役員', role_viewer:'閲覧のみ',
+    dir_general_comment_title:'💬 役員コメント',
+    dir_general_comment_desc:'この日の全体コメント・指示。メンバーが日報を見返す際に表示されます。',
+    dir_general_comment_save:'💾 コメントを保存',
+    dir_general_comment_ph:'本日の全体コメント・ご指示...',
+    dir_entry_comment_label:'役員コメント',
+    dir_entry_comment_ph:'コメント・フィードバック...',
+    dir_comment_saved:'✅ コメントを保存しました！',
+    logout_btn:'🚪 ログアウト',
+    req_modal_title:'🔔 編集リクエスト',
+    req_for_you:'あなた宛のリクエスト',
+    req_sent:'送信済みリクエスト',
+    req_no_pending:'リクエストはありません。',
+    req_action_edit:'編集', req_action_delete:'削除',
+    req_approve:'✅ 承認', req_reject:'❌ 拒否',
+    req_pending:'承認待ち', req_approved:'承認済み', req_rejected:'拒否済み',
+    req_send_edit:'📝 編集申請', req_send_delete:'🗑 削除申請',
+    req_confirm_send:'このメンバーに編集リクエストを送りますか？',
+    req_sent_ok:'✅ リクエストを送信しました！',
+    req_type_entry:'SNS入力データ', req_type_saiyo:'採用者', req_type_nippou:'日報',
+    edit_mode_entry:'SNSデータ編集中',
+    edit_mode_saiyo:'採用者編集中',
+    no_permission:'この操作の権限がありません。',
+    confirm_delete_entry_own:'このデータを削除しますか？',
+  }
+};
+
+let lang = localStorage.getItem('ohayo_lang') || 'vi';
+
+function t(k){ return TRANS[lang][k] !== undefined ? TRANS[lang][k] : (TRANS['vi'][k] || k); }
+
+function applyLang(){
+  document.getElementById('htmlRoot').lang = lang;
+  document.getElementById('langBtn').textContent = lang==='vi' ? '🇯🇵 日本語' : '🇻🇳 Tiếng Việt';
+  document.querySelectorAll('[data-i18n]').forEach(el=>{
+    el.innerHTML = t(el.getAttribute('data-i18n'));
+  });
+  document.querySelectorAll('[data-i18n-ph]').forEach(el=>{
+    el.placeholder = t(el.getAttribute('data-i18n-ph'));
+  });
+}
+
+function setLang(l){
+  lang = l;
+  localStorage.setItem('ohayo_lang', l);
+  applyLang();
+  // re-render current tab
+  const active = document.querySelector('.tab-content.active');
+  if(active){
+    const name = active.id.replace('tab-','');
+    if(name==='daily')    renderDailyTable();
+    if(name==='weekly')   renderWeekly();
+    if(name==='monthly')  renderMonthly();
+    if(name==='nippou')   renderNippouList();
+    if(name==='settings') renderSettings();
+  }
+}
+
+function toggleLang(){ setLang(lang==='vi'?'ja':'vi'); }
+
+// ══════════════════════════════════════════════════
+//  DEFAULTS
+// ══════════════════════════════════════════════════
+const DEFAULT_CONFIG = {
+  adminId: 'kaori',
+  companies: [],
+  members: [
+    { id:'kaori', name:'Kaori', pages:[
+      {id:'kaori_fb', name:'Ohayo Official', platform:'Facebook'},
+      {id:'kaori_tt', name:'Ohayo Official', platform:'TikTok'},
+      {id:'kaori_th', name:'Ohayo Official', platform:'Threads'}
+    ]},
+    { id:'m1', name:'Thành viên 1', pages:[
+      {id:'m1_p1', name:'Page A', platform:'Facebook'},
+      {id:'m1_p2', name:'Page B', platform:'TikTok'},
+      {id:'m1_p3', name:'Page C', platform:'Threads'}
+    ]},
+    { id:'m2', name:'Thành viên 2', pages:[
+      {id:'m2_p1', name:'Page D', platform:'Facebook'},
+      {id:'m2_p2', name:'Page E', platform:'TikTok'},
+      {id:'m2_p3', name:'Page F', platform:'Threads'}
+    ]},
+    { id:'m3', name:'Thành viên 3', pages:[
+      {id:'m3_p1', name:'Page G', platform:'Facebook'},
+      {id:'m3_p2', name:'Page H', platform:'TikTok'}
+    ]},
+    { id:'m4', name:'Thành viên 4', pages:[
+      {id:'m4_p1', name:'Page I', platform:'Facebook'},
+      {id:'m4_p2', name:'Page J', platform:'Threads'}
+    ]}
+  ]
+};
+
+// ══════════════════════════════════════════════════
+//  STATE
+// ══════════════════════════════════════════════════
+let config     = JSON.parse(localStorage.getItem('ohayo_config') || 'null') || DEFAULT_CONFIG;
+if(!config.adminId) config.adminId = 'kaori'; // back-compat
+if(!config.companies) config.companies = [];
+config.members.forEach(m=>{ if(!m.kyujinTemplate) m.kyujinTemplate=[]; if(!m.role) m.role='member'; });
+let dirComments = JSON.parse(localStorage.getItem('ohayo_dir_comments') || '{}');
+let entries    = JSON.parse(localStorage.getItem('ohayo_entries') || '[]');
+let followData = JSON.parse(localStorage.getItem('ohayo_follow')  || '{}');
+let nippouData = JSON.parse(localStorage.getItem('ohayo_nippou')  || '[]');
+let saiyoData  = JSON.parse(localStorage.getItem('ohayo_saiyo')   || '[]');
+let requests   = JSON.parse(localStorage.getItem('ohayo_requests')|| '[]');
+let currentUser = JSON.parse(sessionStorage.getItem('ohayo_user') || 'null');
+let editingEntryId  = null; // id of entry being edited
+let editingSaiyoId  = null; // id of saiyo being edited
+let kyujinRowCount = 0;
+let currentWeekOffset  = 0;
+let currentMonthOffset = 0;
+let chartWP=null, chartWA=null, chartMP=null, chartMA=null;
+
+// ══════════════════════════════════════════════════
+//  HELPERS
+// ══════════════════════════════════════════════════
+function today(){ return new Date().toISOString().slice(0,10); }
+function getMemberById(id){ return config.members.find(m=>m.id===id); }
+function getPageById(id){
+  for(const m of config.members){
+    const p = m.pages.find(p=>p.id===id);
+    if(p) return {member:m, page:p};
+  }
+  return null;
+}
+function fmtNum(n){ return (n||0).toLocaleString('vi-VN'); }
+function fmtDate(iso){
+  if(!iso) return '';
+  const [y,m,d]=iso.split('-');
+  return `${d}/${m}/${y}`;
+}
+function badgePlatform(p){
+  if(p==='Facebook') return `<span class="badge badge-fb">FB</span>`;
+  if(p==='TikTok')   return `<span class="badge badge-tt">TT</span>`;
+  if(p==='Threads')  return `<span class="badge badge-th">TH</span>`;
+  return p;
+}
+
+// Week helpers
+function getWeekStart(offset=0){
+  const d=new Date();
+  const day=d.getDay();
+  const diff=d.getDate()-day+(day===0?-6:1);
+  const mon=new Date(d.setDate(diff));
+  mon.setDate(mon.getDate()+offset*7);
+  mon.setHours(0,0,0,0);
+  return mon;
+}
+function getWeekDates(offset=0){
+  const start=getWeekStart(offset);
+  const dates=[];
+  for(let i=0;i<7;i++){
+    const d=new Date(start); d.setDate(d.getDate()+i);
+    dates.push(d.toISOString().slice(0,10));
+  }
+  return dates;
+}
+function weekKey(offset=0){
+  const dates=getWeekDates(offset);
+  return `${dates[0]}__${dates[6]}`;
+}
+function fmtWeekLabel(offset=0){
+  const dates=getWeekDates(offset);
+  if(lang==='ja') return `${fmtDate(dates[0])} – ${fmtDate(dates[6])}`;
+  return `Tuần ${fmtDate(dates[0])} – ${fmtDate(dates[6])}`;
+}
+
+// Month helpers
+function getMonthRange(offset=0){
+  const now=new Date();
+  const y=now.getFullYear();
+  const mo=now.getMonth()+offset;
+  const first=new Date(y,mo,1);
+  const last =new Date(y,mo+1,0);
+  const m=first.getMonth()+1;
+  const yr=first.getFullYear();
+  const label = lang==='ja' ? `${yr}年${m}月` : `Tháng ${m}/${yr}`;
+  return { first:first.toISOString().slice(0,10), last:last.toISOString().slice(0,10), label };
+}
+
+// ══════════════════════════════════════════════════
+//  TABS
+// ══════════════════════════════════════════════════
+function switchTab(name){
+  document.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  event.target.classList.add('active');
+  if(name==='daily')    renderDailyTable();
+  if(name==='weekly')   renderWeekly();
+  if(name==='monthly')  renderMonthly();
+  if(name==='nippou')   { initNippouForm(); renderNippouList(); }
+  if(name==='saiyo')    renderSaiyoTab();
+  if(name==='settings') renderSettings();
+}
+
+// ══════════════════════════════════════════════════
+//  INIT
+// ══════════════════════════════════════════════════
+function init(){
+  applyLang();
+  // Populate login dropdown
+  const lsel = document.getElementById('loginSelect');
+  lsel.innerHTML = `<option value="">-- Chọn tên / 名前を選択 --</option>`;
+  config.members.forEach(m=>{
+    lsel.innerHTML += `<option value="${m.id}">${m.name}</option>`;
+  });
+  if(currentUser){
+    showApp();
+  } else {
+    document.getElementById('loginOverlay').style.display='flex';
+  }
+}
+
+function showApp(){
+  document.getElementById('loginOverlay').style.display='none';
+  applyLang();
+  document.getElementById('f_date').value = today();
+  // s_date removed — using interviewDate / startDate instead
+  document.getElementById('filter_date').value = '';
+  document.getElementById('headerDate').textContent =
+    new Date().toLocaleDateString(lang==='ja'?'ja-JP':'vi-VN',
+      {weekday:'long',year:'numeric',month:'long',day:'numeric'});
+  // Apply role class to body
+  document.body.classList.remove('role-viewer','role-director','role-member');
+  const _role = getMemberRole();
+  if(_role !== 'member') document.body.classList.add('role-' + _role);
+  // Show user badge
+  const badge = document.getElementById('userBadge');
+  badge.textContent = currentUser.memberName;
+  badge.style.display = 'inline-block';
+  const adminB = document.getElementById('adminBadge');
+  adminB.style.display = isAdmin() ? 'inline-block' : 'none';
+  // Show role badge for director/viewer
+  let roleBadgeEl = document.getElementById('roleBadge');
+  if(!roleBadgeEl){ roleBadgeEl=document.createElement('span'); roleBadgeEl.id='roleBadge'; document.getElementById('adminBadge').after(roleBadgeEl); }
+  if(_role==='director') roleBadgeEl.innerHTML=`<span class="role-badge-director">${t('role_director')}</span>`;
+  else if(_role==='viewer') roleBadgeEl.innerHTML=`<span class="role-badge-viewer">${t('role_viewer')}</span>`;
+  else roleBadgeEl.innerHTML='';
+  // Init director general comment date
+  const dcDate = document.getElementById('dir_comment_date');
+  if(dcDate) dcDate.value = today();
+  document.getElementById('bellBtn').style.display = 'inline-block';
+  document.getElementById('logoutBtn').style.display = 'inline-block';
+  // Lock member select to currentUser if not admin
+  populateMemberSelect('f_member');
+  populateMemberSelect('filter_member', true);
+  if(!isAdmin()){
+    const sel = document.getElementById('f_member');
+    sel.value = currentUser.memberId;
+    sel.disabled = true;
+    updatePageSelect();
+  }
+  updateBellBadge();
+  renderDailyTable();
+  jumpToCurrentWeek();
+  jumpToCurrentMonth();
+}
+
+function populateMemberSelect(id, includeAll=false){
+  const sel=document.getElementById(id);
+  if(!sel) return;
+  const cur=sel.value;
+  sel.innerHTML='';
+  if(includeAll) sel.innerHTML+=`<option value="">${t('all')}</option>`;
+  else           sel.innerHTML+=`<option value="">${t('choose')}</option>`;
+  config.members.forEach(m=>{
+    sel.innerHTML+=`<option value="${m.id}">${m.name}</option>`;
+  });
+  if(cur) sel.value=cur;
+}
+
+function updatePageSelect(){
+  const mid=document.getElementById('f_member').value;
+  const sel=document.getElementById('f_page');
+  sel.innerHTML='';
+  if(!mid){ sel.innerHTML=`<option value="">${t('choose_member_first')}</option>`; return; }
+  const m=getMemberById(mid);
+  if(!m) return;
+  m.pages.forEach(p=>{
+    sel.innerHTML+=`<option value="${p.id}">[${p.platform}] ${p.name}</option>`;
+  });
+}
+
+// ══════════════════════════════════════════════════
+//  AUTH & PERMISSIONS
+// ══════════════════════════════════════════════════
+function isAdmin(){ return currentUser && currentUser.memberId === config.adminId; }
+function getMemberRole(){ const m=getMemberById(currentUser&&currentUser.memberId); return m?m.role:'member'; }
+function isDirector(){ return getMemberRole()==='director'; }
+function isViewer(){ return getMemberRole()==='viewer'; }
+function canWrite(){ return !isDirector() && !isViewer(); }
+function canManage(memberId){ return isAdmin() || (currentUser && currentUser.memberId === memberId && canWrite()); }
+
+function doLogin(){
+  const sel = document.getElementById('loginSelect');
+  const mid = sel.value;
+  if(!mid){ sel.style.borderColor='#f5222d'; return; }
+  const m = getMemberById(mid);
+  if(!m) return;
+  currentUser = { memberId: m.id, memberName: m.name };
+  sessionStorage.setItem('ohayo_user', JSON.stringify(currentUser));
+  showApp();
+}
+
+function doLogout(){
+  if(!confirm('Đăng xuất?')) return;
+  currentUser = null;
+  editingEntryId = null;
+  editingSaiyoId = null;
+  sessionStorage.removeItem('ohayo_user');
+  // reset UI
+  document.getElementById('userBadge').style.display='none';
+  document.getElementById('adminBadge').style.display='none';
+  document.getElementById('bellBtn').style.display='none';
+  document.getElementById('logoutBtn').style.display='none';
+  // Re-populate login select (config may have changed)
+  const lsel = document.getElementById('loginSelect');
+  lsel.innerHTML = `<option value="">-- Chọn tên / 名前を選択 --</option>`;
+  config.members.forEach(m=>{ lsel.innerHTML+=`<option value="${m.id}">${m.name}</option>`; });
+  document.getElementById('loginOverlay').style.display='flex';
+}
+
+// ══════════════════════════════════════════════════
+//  REQUEST SYSTEM
+// ══════════════════════════════════════════════════
+function saveRequests(){ localStorage.setItem('ohayo_requests', JSON.stringify(requests)); }
+
+function updateBellBadge(){
+  if(!currentUser) return;
+  const pending = requests.filter(r=>r.status==='pending' && r.targetMemberId===currentUser.memberId);
+  const badge = document.getElementById('bellBadge');
+  if(pending.length){
+    badge.textContent = pending.length > 9 ? '9+' : pending.length;
+    badge.style.display='flex';
+  } else {
+    badge.style.display='none';
+  }
+}
+
+function submitRequest(action, dataType, dataId, originalData, proposedData, targetMemberId, targetMemberName){
+  if(!confirm(t('req_confirm_send'))) return;
+  const req = {
+    id: 'req_' + Date.now(),
+    createdAt: today(),
+    requesterId: currentUser.memberId,
+    requesterName: currentUser.memberName,
+    targetMemberId,
+    targetMemberName,
+    action,   // 'edit' | 'delete'
+    dataType, // 'entry' | 'saiyo' | 'nippou'
+    dataId,
+    originalData: JSON.parse(JSON.stringify(originalData)),
+    proposedData: proposedData ? JSON.parse(JSON.stringify(proposedData)) : null,
+    status: 'pending'
+  };
+  requests.push(req);
+  saveRequests();
+  updateBellBadge();
+  showAlert('formAlert', t('req_sent_ok'), 'success');
+}
+
+function approveRequest(id){
+  const req = requests.find(r=>r.id===id);
+  if(!req || req.status!=='pending') return;
+  if(req.targetMemberId !== currentUser.memberId && !isAdmin()){
+    alert(t('no_permission')); return;
+  }
+  if(req.action==='edit'){
+    if(req.dataType==='entry'){
+      const idx = entries.findIndex(e=>e.id===req.dataId);
+      if(idx>=0){ entries[idx] = {...entries[idx], ...req.proposedData}; saveEntries(); }
+    } else if(req.dataType==='saiyo'){
+      const idx = saiyoData.findIndex(r=>r.id===req.dataId);
+      if(idx>=0){ saiyoData[idx] = {...saiyoData[idx], ...req.proposedData}; localStorage.setItem('ohayo_saiyo',JSON.stringify(saiyoData)); }
+    }
+  } else if(req.action==='delete'){
+    if(req.dataType==='entry'){
+      entries = entries.filter(e=>e.id!==req.dataId); saveEntries();
+    } else if(req.dataType==='saiyo'){
+      saiyoData = saiyoData.filter(r=>r.id!==req.dataId); localStorage.setItem('ohayo_saiyo',JSON.stringify(saiyoData));
+    } else if(req.dataType==='nippou'){
+      nippouData = nippouData.filter(r=>r.id!==req.dataId); localStorage.setItem('ohayo_nippou',JSON.stringify(nippouData));
+    }
+  }
+  req.status = 'approved';
+  saveRequests();
+  updateBellBadge();
+  renderRequestsModal();
+  renderDailyTable();
+  renderSaiyoStats(); renderSaiyoList();
+}
+
+function rejectRequest(id){
+  const req = requests.find(r=>r.id===id);
+  if(!req || req.status!=='pending') return;
+  req.status = 'rejected';
+  saveRequests();
+  updateBellBadge();
+  renderRequestsModal();
+}
+
+function toggleReqModal(){
+  const ov = document.getElementById('reqOverlay');
+  const isOpen = ov.classList.contains('show');
+  if(!isOpen){ renderRequestsModal(); ov.classList.add('show'); }
+  else { ov.classList.remove('show'); }
+}
+
+function renderRequestsModal(){
+  document.getElementById('reqModalTitle').textContent = t('req_modal_title');
+  const forMe   = requests.filter(r=>r.targetMemberId===currentUser.memberId);
+  const bySelf  = requests.filter(r=>r.requesterId===currentUser.memberId && r.targetMemberId!==currentUser.memberId);
+  const typeName = dt => t('req_type_'+dt) || dt;
+  const diffHtml = (req) => {
+    if(!req.proposedData) return '';
+    const orig = req.originalData || {};
+    const prop = req.proposedData;
+    const keys = Object.keys(prop).filter(k=>prop[k]!==orig[k]);
+    if(!keys.length) return '';
+    return `<div class="req-diff">${keys.map(k=>`<div><b>${k}</b>: <span style="color:var(--red)">${orig[k]||'—'}</span> → <span style="color:var(--green)">${prop[k]||'—'}</span></div>`).join('')}</div>`;
+  };
+  const cardHtml = (req, showActions) => {
+    const actionBadge = `<span class="req-badge ${req.action}">${t('req_action_'+req.action)}</span>`;
+    const statusBadge = `<span class="req-badge ${req.status}">${t('req_'+req.status)}</span>`;
+    const actBtns = (showActions && req.status==='pending') ? `<div class="req-actions">
+      <button class="btn btn-success btn-sm" onclick="approveRequest('${req.id}')">${t('req_approve')}</button>
+      <button class="btn btn-danger btn-sm"  onclick="rejectRequest('${req.id}')">${t('req_reject')}</button>
+    </div>` : '';
+    return `<div class="req-card">
+      <div class="req-card-head">
+        ${actionBadge} ${statusBadge}
+        <span style="font-size:12px;color:var(--gray)">${typeName(req.dataType)}</span>
+        <span style="font-size:12px;font-weight:700;margin-left:auto">${req.createdAt}</span>
+      </div>
+      <div style="font-size:12px;color:#555">
+        ${showActions ? `📩 <b>${req.requesterName}</b> → ${t('req_action_'+req.action)}` : `📤 ${t('req_action_'+req.action)} → <b>${req.targetMemberName}</b>`}
+      </div>
+      ${req.dataType==='entry' ? `<div style="font-size:12px;color:#888;margin-top:4px">${req.originalData?.date||''} · ${getMemberById(req.originalData?.memberId)?.name||''}</div>` : ''}
+      ${req.dataType==='saiyo' ? `<div style="font-size:12px;color:#888;margin-top:4px">${req.originalData?.candidate||''} · ${req.originalData?.date||''}</div>` : ''}
+      ${diffHtml(req)}
+      ${actBtns}
+    </div>`;
+  };
+  let html = '';
+  if(forMe.length){
+    html += `<div style="font-weight:700;font-size:13px;margin-bottom:8px;color:#444">📥 ${t('req_for_you')}</div>`;
+    html += forMe.map(r=>cardHtml(r,true)).join('');
+  }
+  if(bySelf.length){
+    if(html) html += '<hr style="margin:14px 0;border:none;border-top:1px solid var(--border)">';
+    html += `<div style="font-weight:700;font-size:13px;margin-bottom:8px;color:#444">📤 ${t('req_sent')}</div>`;
+    html += bySelf.map(r=>cardHtml(r,false)).join('');
+  }
+  if(!forMe.length && !bySelf.length){
+    html = `<div class="empty">${t('req_no_pending')}</div>`;
+  }
+  document.getElementById('reqModalBody').innerHTML = html;
+}
+
+// ══════════════════════════════════════════════════
+//  DAILY
+// ══════════════════════════════════════════════════
+function submitEntry(){
+  const date=document.getElementById('f_date').value;
+  const mid =document.getElementById('f_member').value;
+  const pid =document.getElementById('f_page').value;
+  const posts=parseInt(document.getElementById('f_posts').value)||0;
+  const appl =parseInt(document.getElementById('f_applicants').value)||0;
+  const conv =parseInt(document.getElementById('f_conversations').value)||0;
+  const intr =parseInt(document.getElementById('f_interactions').value)||0;
+  const note =document.getElementById('f_note').value.trim();
+  if(!date||!mid||!pid){
+    showAlert('formAlert', t('alert_required'), 'error'); return;
+  }
+  // Request-edit mode (editing someone else's data)
+  if(editingEntryId && editingEntryId.startsWith('__req__') && window._reqEditEntry){
+    const proposed = {date,memberId:mid,pageId:pid,posts,applicants:appl,conversations:conv,interactions:intr,note};
+    const {original,targetMemberId,targetMemberName} = window._reqEditEntry;
+    const eid = editingEntryId.replace('__req__','');
+    cancelEditEntry();
+    window._reqEditEntry = null;
+    submitRequest('edit','entry',eid,original,proposed,targetMemberId,targetMemberName);
+    return;
+  }
+  if(editingEntryId){
+    // Direct edit (own data or admin)
+    const idx = entries.findIndex(e=>e.id===editingEntryId);
+    if(idx>=0){
+      entries[idx] = {...entries[idx], date, memberId:mid, pageId:pid,
+        posts, applicants:appl, conversations:conv, interactions:intr, note};
+    }
+    cancelEditEntry();
+  } else {
+    // Upsert: same date + same page → update existing instead of duplicate
+    const dupIdx = entries.findIndex(e => e.date === date && e.pageId === pid);
+    if(dupIdx >= 0){
+      entries[dupIdx] = {...entries[dupIdx], posts, applicants:appl, conversations:conv, interactions:intr, note};
+    } else {
+      entries.push({ id:Date.now().toString(), date, memberId:mid, pageId:pid,
+        posts, applicants:appl, conversations:conv, interactions:intr, note });
+    }
+  }
+  saveEntries();
+  showAlert('formAlert', t('alert_save_ok'), 'success');
+  renderDailyTable();
+  ['f_posts','f_applicants','f_conversations','f_interactions','f_note']
+    .forEach(id=>{ document.getElementById(id).value=''; });
+}
+
+function startEditEntry(id){
+  const e = entries.find(e=>e.id===id);
+  if(!e) return;
+  editingEntryId = id;
+  document.getElementById('f_date').value = e.date;
+  document.getElementById('f_member').value = e.memberId;
+  updatePageSelect();
+  document.getElementById('f_page').value = e.pageId;
+  document.getElementById('f_posts').value = e.posts;
+  document.getElementById('f_applicants').value = e.applicants;
+  document.getElementById('f_conversations').value = e.conversations;
+  document.getElementById('f_interactions').value = e.interactions;
+  document.getElementById('f_note').value = e.note||'';
+  const banner = document.getElementById('editBanner');
+  banner.classList.add('show');
+  document.getElementById('editBannerText').textContent = t('edit_mode_entry');
+  document.getElementById('tab-daily').scrollIntoView({behavior:'smooth'});
+}
+
+function cancelEditEntry(){
+  editingEntryId = null;
+  document.getElementById('editBanner').classList.remove('show');
+  clearForm();
+  if(!isAdmin()){
+    const sel = document.getElementById('f_member');
+    sel.value = currentUser.memberId;
+    updatePageSelect();
+  }
+}
+
+function deleteEntry(id){
+  const e = entries.find(en=>en.id===id);
+  if(!e) return;
+  if(!canManage(e.memberId)){ alert(t('no_permission')); return; }
+  if(!confirm(t('confirm_delete_entry'))) return;
+  entries=entries.filter(en=>en.id!==id);
+  saveEntries(); renderDailyTable();
+}
+
+function startReqEditEntry(id){
+  // Open a small prompt to get proposed values – we reuse the form in edit-preview mode
+  const e = entries.find(en=>en.id===id);
+  if(!e) return;
+  // Pre-fill form for preview
+  document.getElementById('f_date').value = e.date;
+  document.getElementById('f_member').value = e.memberId;
+  updatePageSelect();
+  document.getElementById('f_page').value = e.pageId;
+  document.getElementById('f_posts').value = e.posts;
+  document.getElementById('f_applicants').value = e.applicants;
+  document.getElementById('f_conversations').value = e.conversations;
+  document.getElementById('f_interactions').value = e.interactions;
+  document.getElementById('f_note').value = e.note||'';
+  const m = getMemberById(e.memberId);
+  editingEntryId = '__req__'+id;
+  const banner = document.getElementById('editBanner');
+  banner.classList.add('show');
+  document.getElementById('editBannerText').textContent = `${t('req_send_edit')} → ${m?m.name:e.memberId}`;
+  document.getElementById('tab-daily').scrollIntoView({behavior:'smooth'});
+  // Override submit to send request
+  window._reqEditEntry = {original:e, targetMemberId:e.memberId, targetMemberName:m?m.name:e.memberId};
+}
+
+
+function saveEntries(){ localStorage.setItem('ohayo_entries',JSON.stringify(entries)); }
+
+// ── Director comments ──
+function saveDirNippouComment(nippouId, text){
+  const idx = nippouData.findIndex(r=>r.id===nippouId);
+  if(idx<0) return;
+  nippouData[idx].directorComment = text;
+  nippouData[idx].directorCommentAt = new Date().toISOString().slice(0,10);
+  localStorage.setItem('ohayo_nippou', JSON.stringify(nippouData));
+}
+function saveDirGeneralComment(){
+  const date = document.getElementById('dir_comment_date').value;
+  const text = document.getElementById('dir_general_text').value.trim();
+  if(!date) return;
+  if(!text){ delete dirComments[date]; }
+  else { dirComments[date] = { text, updatedAt: today(), directorName: currentUser.memberName }; }
+  localStorage.setItem('ohayo_dir_comments', JSON.stringify(dirComments));
+  showAlert('nippouAlert', t('dir_comment_saved'), 'success');
+  renderNippouList();
+}
+
+function inlineUpdateEntry(id, field, value){
+  const idx = entries.findIndex(e => e.id === id);
+  if(idx < 0) return;
+  const numFields = ['posts','applicants','conversations','interactions'];
+  entries[idx][field] = numFields.includes(field) ? (parseInt(value)||0) : value;
+  saveEntries();
+  // Refresh totals in tfoot without re-rendering the whole table
+  const tfoot = document.getElementById('dailyTableFoot');
+  if(tfoot){
+    const totP = entries.reduce((s,e)=>s+e.posts,0);
+    const totA = entries.reduce((s,e)=>s+e.applicants,0);
+    const totC = entries.reduce((s,e)=>s+e.conversations,0);
+    const totI = entries.reduce((s,e)=>s+e.interactions,0);
+    // Re-render to get filtered totals correctly
+    renderDailyTable();
+  }
+}
+
+function clearForm(){
+  ['f_posts','f_applicants','f_conversations','f_interactions','f_note']
+    .forEach(id=>{ document.getElementById(id).value=''; });
+  document.getElementById('f_date').value=today();
+  document.getElementById('f_member').value='';
+  document.getElementById('f_page').innerHTML=`<option value="">${t('choose_member_first')}</option>`;
+}
+
+function clearFilters(){
+  document.getElementById('filter_date').value='';
+  document.getElementById('filter_member').value='';
+  document.getElementById('filter_platform').value='';
+  renderDailyTable();
+}
+
+function showAlert(containerId, msg, type){
+  const el=document.getElementById(containerId);
+  el.innerHTML=`<div class="alert alert-${type}">${msg}</div>`;
+  setTimeout(()=>{ el.innerHTML=''; }, 3000);
+}
+
+function renderDailyTable(){
+  populateMemberSelect('filter_member', true);
+  // restore "all" option text
+  const fAllOpt = document.querySelector('#filter_platform option[value=""]');
+  if(fAllOpt) fAllOpt.textContent = t('all');
+
+  const fDate    =document.getElementById('filter_date').value;
+  const fMember  =document.getElementById('filter_member').value;
+  const fPlatform=document.getElementById('filter_platform').value;
+  let filtered=[...entries];
+  if(fDate)     filtered=filtered.filter(e=>e.date===fDate);
+  if(fMember)   filtered=filtered.filter(e=>e.memberId===fMember);
+  if(fPlatform) filtered=filtered.filter(e=>{
+    const info=getPageById(e.pageId);
+    return info&&info.page.platform===fPlatform;
+  });
+  filtered.sort((a,b)=>b.date.localeCompare(a.date));
+  const tbody=document.getElementById('dailyTableBody');
+  const tfoot=document.getElementById('dailyTableFoot');
+  if(!filtered.length){
+    tbody.innerHTML=`<tr><td colspan="10" class="empty">${t('nodata')}</td></tr>`;
+    tfoot.innerHTML=''; return;
+  }
+  let totP=0,totA=0,totC=0,totI=0;
+  tbody.innerHTML=filtered.map(e=>{
+    const info=getPageById(e.pageId);
+    const mName=info?info.member.name:e.memberId;
+    const pName=info?info.page.name:e.pageId;
+    const plt  =info?info.page.platform:'';
+    totP+=e.posts; totA+=e.applicants; totC+=e.conversations; totI+=e.interactions;
+    const own = canManage(e.memberId);
+    const ch = (field) => `onchange="inlineUpdateEntry('${e.id}','${field}',this.value)"`;
+    let numCells, noteCell, actionBtns;
+    if(own){
+      numCells = `
+        <td class="num"><input class="inline-num" type="number" min="0" value="${e.posts}" ${ch('posts')}></td>
+        <td class="num"><input class="inline-num" type="number" min="0" value="${e.applicants}" ${ch('applicants')}></td>
+        <td class="num"><input class="inline-num" type="number" min="0" value="${e.conversations}" ${ch('conversations')}></td>
+        <td class="num"><input class="inline-num" type="number" min="0" value="${e.interactions}" ${ch('interactions')}></td>`;
+      noteCell = `<td><input class="inline-txt" type="text" value="${(e.note||'').replace(/"/g,'&quot;')}" placeholder="—" ${ch('note')}></td>`;
+      actionBtns = `<button class="btn btn-danger btn-sm" onclick="deleteEntry('${e.id}')">🗑</button>`;
+    } else {
+      numCells = `
+        <td class="num">${fmtNum(e.posts)}</td>
+        <td class="num">${fmtNum(e.applicants)}</td>
+        <td class="num">${fmtNum(e.conversations)}</td>
+        <td class="num">${fmtNum(e.interactions)}</td>`;
+      noteCell = `<td style="max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${e.note||''}">${e.note||'—'}</td>`;
+      actionBtns = `<button class="btn btn-sm" style="background:#e6f4ff;color:#0958d9;border:1px solid #91caff;margin-right:4px"
+          onclick="startReqEditEntry('${e.id}')">${t('req_send_edit')}</button>
+        <button class="btn btn-sm" style="background:#fff2f0;color:#cf1322;border:1px solid #ffa39e"
+          onclick="reqDeleteEntry('${e.id}')">${t('req_send_delete')}</button>`;
+    }
+    return `<tr>
+      <td>${fmtDate(e.date)}</td><td>${mName}</td><td>${pName}</td>
+      <td>${badgePlatform(plt)}</td>
+      ${numCells}
+      ${noteCell}
+      <td style="white-space:nowrap">${actionBtns}</td>
+    </tr>`;
+  }).join('');
+  tfoot.innerHTML=`<tr style="background:#f5f7fa;font-weight:700">
+    <td colspan="4" style="padding:9px 12px">${t('total')} (${filtered.length} ${t('daily_rows')})</td>
+    <td class="num total">${fmtNum(totP)}</td>
+    <td class="num total">${fmtNum(totA)}</td>
+    <td class="num total">${fmtNum(totC)}</td>
+    <td class="num total">${fmtNum(totI)}</td>
+    <td colspan="2"></td>
+  </tr>`;
+}
+
+// ══════════════════════════════════════════════════
+//  WEEKLY
+// ══════════════════════════════════════════════════
+function changeWeek(delta){ currentWeekOffset+=delta; renderWeekly(); }
+function jumpToCurrentWeek(){ currentWeekOffset=0; renderWeekly(); }
+
+function renderWeekly(){
+  const dates=getWeekDates(currentWeekOffset);
+  document.getElementById('weekLabel').textContent=fmtWeekLabel(currentWeekOffset);
+  const wEntries=entries.filter(e=>dates.includes(e.date));
+  const totP=wEntries.reduce((s,e)=>s+e.posts,0);
+  const totA=wEntries.reduce((s,e)=>s+e.applicants,0);
+  const totC=wEntries.reduce((s,e)=>s+e.conversations,0);
+  const totI=wEntries.reduce((s,e)=>s+e.interactions,0);
+  document.getElementById('weekStats').innerHTML=`
+    <div class="stat-box"><div class="stat-num">${fmtNum(totP)}</div><div class="stat-label">🗒 ${t('posts')}</div></div>
+    <div class="stat-box green"><div class="stat-num">${fmtNum(totA)}</div><div class="stat-label">👤 ${t('applicants')}</div></div>
+    <div class="stat-box orange"><div class="stat-num">${fmtNum(totC)}</div><div class="stat-label">💬 ${t('conversations')}</div></div>
+    <div class="stat-box purple"><div class="stat-num">${fmtNum(totI)}</div><div class="stat-label">❤️ ${t('interactions')}</div></div>
+    <div class="stat-box red"><div class="stat-num">${wEntries.length}</div><div class="stat-label">📋 ${t('entries')}</div></div>
+  `;
+  renderFollowTable(dates);
+  renderWeeklyMemberTable(wEntries);
+  renderOutreachTable('weekOutreachBody','weekOutreachFoot', dates[0], dates[dates.length-1]);
+  renderWeeklyCharts(dates);
+}
+
+function renderFollowTable(dates){
+  const wk=weekKey(currentWeekOffset);
+  const prevWk=weekKey(currentWeekOffset-1);
+  let html='';
+  config.members.forEach(m=>{
+    m.pages.forEach(p=>{
+      const cur =(followData[wk]   ||{})[p.id]||'';
+      const prev=(followData[prevWk]||{})[p.id]||'';
+      const diff=(cur!==''&&prev!=='')?(parseInt(cur)-parseInt(prev)):'';
+      const diffHtml=diff===''?'—'
+        :diff>=0?`<span style="color:var(--green)">+${fmtNum(diff)}</span>`
+                :`<span style="color:var(--red)">${fmtNum(diff)}</span>`;
+      html+=`<tr>
+        <td>${m.name}</td><td>${p.name}</td><td>${badgePlatform(p.platform)}</td>
+        <td class="num"><input class="follow-input" type="number" min="0"
+          data-wk="${wk}" data-pid="${p.id}" value="${cur}" placeholder="—"
+          onchange="updateFollowInput(this)"></td>
+        <td class="num">${prev!==''?fmtNum(parseInt(prev)):'—'}</td>
+        <td class="num">${diffHtml}</td>
+      </tr>`;
+    });
+  });
+  document.getElementById('followTableBody').innerHTML=html;
+}
+
+function updateFollowInput(el){
+  const wk=el.dataset.wk, pid=el.dataset.pid;
+  if(!followData[wk]) followData[wk]={};
+  followData[wk][pid]=el.value;
+}
+
+function saveFollowData(){
+  localStorage.setItem('ohayo_follow',JSON.stringify(followData));
+  alert(t('alert_follow_saved'));
+  renderWeekly();
+}
+
+function renderWeeklyMemberTable(wEntries){
+  const map={};
+  wEntries.forEach(e=>{
+    const info=getPageById(e.pageId); if(!info) return;
+    const key=`${info.member.id}__${info.page.platform}`;
+    if(!map[key]) map[key]={mName:info.member.name,plt:info.page.platform,P:0,A:0,C:0,I:0};
+    map[key].P+=e.posts; map[key].A+=e.applicants;
+    map[key].C+=e.conversations; map[key].I+=e.interactions;
+  });
+  const rows=Object.values(map).sort((a,b)=>a.mName.localeCompare(b.mName));
+  const tbody=document.getElementById('weeklyMemberBody');
+  const tfoot=document.getElementById('weeklyFoot');
+  if(!rows.length){
+    tbody.innerHTML=`<tr><td colspan="6" class="empty">${t('week_nodata')}</td></tr>`;
+    tfoot.innerHTML=''; return;
+  }
+  let totP=0,totA=0,totC=0,totI=0;
+  tbody.innerHTML=rows.map(r=>{
+    totP+=r.P;totA+=r.A;totC+=r.C;totI+=r.I;
+    return `<tr><td>${r.mName}</td><td>${badgePlatform(r.plt)}</td>
+      <td class="num">${fmtNum(r.P)}</td><td class="num">${fmtNum(r.A)}</td>
+      <td class="num">${fmtNum(r.C)}</td><td class="num">${fmtNum(r.I)}</td></tr>`;
+  }).join('');
+  tfoot.innerHTML=`<tr style="background:#f5f7fa;font-weight:700">
+    <td colspan="2">${t('total')}</td>
+    <td class="num total">${fmtNum(totP)}</td><td class="num total">${fmtNum(totA)}</td>
+    <td class="num total">${fmtNum(totC)}</td><td class="num total">${fmtNum(totI)}</td>
+  </tr>`;
+}
+
+function renderOutreachTable(bodyId, footId, dateFrom, dateTo){
+  const inRange = nippouData.filter(r => r.date >= dateFrom && r.date <= dateTo);
+  const map = {};
+  inRange.forEach(r => {
+    const m = getMemberById(r.memberId);
+    const name = m ? m.name : r.memberId;
+    if(!map[r.memberId]) map[r.memberId] = {name, fb:0, grp:0, dm:0, call:0, iv:0};
+    map[r.memberId].fb   += r.fbComment    || 0;
+    map[r.memberId].grp  += r.groupPost    || 0;
+    map[r.memberId].dm   += r.dm           || 0;
+    map[r.memberId].call += r.call         || 0;
+    map[r.memberId].iv   += r.interviewSet || 0;
+  });
+  const rows = Object.values(map).sort((a,b) => a.name.localeCompare(b.name));
+  const tbody = document.getElementById(bodyId);
+  const tfoot = document.getElementById(footId);
+  if(!rows.length){
+    tbody.innerHTML = `<tr><td colspan="6" class="empty">${t('outreach_nodata')}</td></tr>`;
+    tfoot.innerHTML = ''; return;
+  }
+  const num = v => `<td class="num">${v || '—'}</td>`;
+  let tFb=0, tGrp=0, tDm=0, tCall=0, tIv=0;
+  tbody.innerHTML = rows.map(r => {
+    tFb+=r.fb; tGrp+=r.grp; tDm+=r.dm; tCall+=r.call; tIv+=r.iv;
+    return `<tr><td>${r.name}</td>${num(r.fb)}${num(r.grp)}${num(r.dm)}${num(r.call)}${num(r.iv)}</tr>`;
+  }).join('');
+  tfoot.innerHTML = `<tr style="background:#f5f7fa;font-weight:700">
+    <td>${t('total')}</td>
+    <td class="num total">${tFb||'—'}</td>
+    <td class="num total">${tGrp||'—'}</td>
+    <td class="num total">${tDm||'—'}</td>
+    <td class="num total">${tCall||'—'}</td>
+    <td class="num total">${tIv||'—'}</td>
+  </tr>`;
+}
+
+function renderWeeklyCharts(dates){
+  const postsD=dates.map(d=>entries.filter(e=>e.date===d).reduce((s,e)=>s+e.posts,0));
+  const intrD =dates.map(d=>entries.filter(e=>e.date===d).reduce((s,e)=>s+e.interactions,0));
+  const appD  =dates.map(d=>entries.filter(e=>e.date===d).reduce((s,e)=>s+e.applicants,0));
+  const convD =dates.map(d=>entries.filter(e=>e.date===d).reduce((s,e)=>s+e.conversations,0));
+  const labels=dates.map(d=>{ const [,m,day]=d.split('-'); return `${day}/${m}`; });
+  const base={responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{position:'top',labels:{font:{size:12}}}},
+    scales:{y:{beginAtZero:true}}};
+  if(chartWP) chartWP.destroy();
+  chartWP=new Chart(document.getElementById('chartWeekPosts'),{
+    type:'bar',
+    data:{labels, datasets:[
+      {label:t('chart_posts'),data:postsD,backgroundColor:'rgba(24,119,242,0.7)',borderRadius:4},
+      {label:t('chart_interactions'),data:intrD,type:'line',fill:false,
+       borderColor:'rgba(114,46,209,0.9)',backgroundColor:'rgba(114,46,209,0.5)',tension:.3}
+    ]},
+    options:{...base}
+  });
+  if(chartWA) chartWA.destroy();
+  chartWA=new Chart(document.getElementById('chartWeekApplicants'),{
+    type:'line',
+    data:{labels, datasets:[
+      {label:t('chart_applicants'),data:appD,borderColor:'#00b96b',backgroundColor:'rgba(0,185,107,0.12)',fill:true,tension:.3,pointRadius:5},
+      {label:t('chart_conversations'),data:convD,borderColor:'#fa8c16',backgroundColor:'rgba(250,140,22,0.1)',fill:true,tension:.3,pointRadius:5}
+    ]},
+    options:base
+  });
+}
+
+// ══════════════════════════════════════════════════
+//  MONTHLY
+// ══════════════════════════════════════════════════
+function changeMonth(delta){ currentMonthOffset+=delta; renderMonthly(); }
+function jumpToCurrentMonth(){ currentMonthOffset=0; renderMonthly(); }
+
+function renderMonthly(){
+  const {first,last,label}=getMonthRange(currentMonthOffset);
+  document.getElementById('monthLabel').textContent=label;
+  const mEntries=entries.filter(e=>e.date>=first&&e.date<=last);
+  const totP=mEntries.reduce((s,e)=>s+e.posts,0);
+  const totA=mEntries.reduce((s,e)=>s+e.applicants,0);
+  const totC=mEntries.reduce((s,e)=>s+e.conversations,0);
+  const totI=mEntries.reduce((s,e)=>s+e.interactions,0);
+  document.getElementById('monthStats').innerHTML=`
+    <div class="stat-box"><div class="stat-num">${fmtNum(totP)}</div><div class="stat-label">🗒 ${t('posts')}</div></div>
+    <div class="stat-box green"><div class="stat-num">${fmtNum(totA)}</div><div class="stat-label">👤 ${t('applicants')}</div></div>
+    <div class="stat-box orange"><div class="stat-num">${fmtNum(totC)}</div><div class="stat-label">💬 ${t('conversations')}</div></div>
+    <div class="stat-box purple"><div class="stat-num">${fmtNum(totI)}</div><div class="stat-label">❤️ ${t('interactions')}</div></div>
+  `;
+  const map={};
+  mEntries.forEach(e=>{
+    const info=getPageById(e.pageId); if(!info) return;
+    const key=`${info.member.id}__${info.page.platform}`;
+    if(!map[key]) map[key]={mName:info.member.name,plt:info.page.platform,P:0,A:0,C:0,I:0,pageIds:[]};
+    map[key].P+=e.posts;map[key].A+=e.applicants;map[key].C+=e.conversations;map[key].I+=e.interactions;
+    if(!map[key].pageIds.includes(info.page.id)) map[key].pageIds.push(info.page.id);
+  });
+  function getLatestFollow(pageId){
+    let v='';
+    Object.keys(followData).forEach(wk=>{
+      const [wS,wE]=wk.split('__');
+      if(wE>=first&&wS<=last){
+        const val=(followData[wk]||{})[pageId];
+        if(val!==undefined&&val!==''){
+          if(v===''||parseInt(val)>parseInt(v)) v=val;
+        }
+      }
+    });
+    return v;
+  }
+  const rows=Object.values(map).sort((a,b)=>a.mName.localeCompare(b.mName));
+  let tP=0,tA=0,tC=0,tI=0;
+  const tbody=document.getElementById('monthlyMemberBody');
+  const tfoot=document.getElementById('monthlyFoot');
+  if(!rows.length){
+    tbody.innerHTML=`<tr><td colspan="7" class="empty">${t('month_nodata')}</td></tr>`;
+    tfoot.innerHTML='';
+  } else {
+    tbody.innerHTML=rows.map(r=>{
+      tP+=r.P;tA+=r.A;tC+=r.C;tI+=r.I;
+      const follow=r.pageIds.map(pid=>{
+        const v=getLatestFollow(pid); return v!==''?fmtNum(parseInt(v)):'—';
+      }).join(' / ');
+      return `<tr>
+        <td>${r.mName}</td><td>${badgePlatform(r.plt)}</td>
+        <td class="num">${fmtNum(r.P)}</td><td class="num">${fmtNum(r.A)}</td>
+        <td class="num">${fmtNum(r.C)}</td><td class="num">${fmtNum(r.I)}</td>
+        <td class="num">${follow}</td>
+      </tr>`;
+    }).join('');
+    tfoot.innerHTML=`<tr style="background:#f5f7fa;font-weight:700">
+      <td colspan="2">${t('total')}</td>
+      <td class="num total">${fmtNum(tP)}</td><td class="num total">${fmtNum(tA)}</td>
+      <td class="num total">${fmtNum(tC)}</td><td class="num total">${fmtNum(tI)}</td>
+      <td></td>
+    </tr>`;
+  }
+  const platMap={Facebook:{P:0,A:0,C:0,I:0},TikTok:{P:0,A:0,C:0,I:0},Threads:{P:0,A:0,C:0,I:0}};
+  mEntries.forEach(e=>{
+    const info=getPageById(e.pageId); if(!info) return;
+    const plt=info.page.platform;
+    if(platMap[plt]){platMap[plt].P+=e.posts;platMap[plt].A+=e.applicants;platMap[plt].C+=e.conversations;platMap[plt].I+=e.interactions;}
+  });
+  document.getElementById('monthlyPlatBody').innerHTML=
+    Object.entries(platMap).map(([plt,r])=>`<tr>
+      <td>${badgePlatform(plt)}</td>
+      <td class="num">${fmtNum(r.P)}</td><td class="num">${fmtNum(r.A)}</td>
+      <td class="num">${fmtNum(r.C)}</td><td class="num">${fmtNum(r.I)}</td>
+    </tr>`).join('');
+  renderOutreachTable('monthOutreachBody','monthOutreachFoot', first, last);
+  renderMonthlyCharts(first,last);
+}
+
+function renderMonthlyCharts(first,last){
+  const d=new Date(first);
+  const weeks=[],weekLabels=[];
+  d.setDate(d.getDate()-(d.getDay()===0?6:d.getDay()-1));
+  while(d.toISOString().slice(0,10)<=last){
+    const wS=d.toISOString().slice(0,10);
+    const wE=new Date(d); wE.setDate(wE.getDate()+6);
+    weeks.push({start:wS,end:wE.toISOString().slice(0,10)});
+    const [,m,day]=wS.split('-');
+    weekLabels.push(`${day}/${m}`);
+    d.setDate(d.getDate()+7);
+  }
+  const postsW=weeks.map(w=>entries.filter(e=>e.date>=w.start&&e.date<=w.end).reduce((s,e)=>s+e.posts,0));
+  const appW  =weeks.map(w=>entries.filter(e=>e.date>=w.start&&e.date<=w.end).reduce((s,e)=>s+e.applicants,0));
+  const convW =weeks.map(w=>entries.filter(e=>e.date>=w.start&&e.date<=w.end).reduce((s,e)=>s+e.conversations,0));
+  const opts={responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'top'}},scales:{y:{beginAtZero:true}}};
+  if(chartMP) chartMP.destroy();
+  chartMP=new Chart(document.getElementById('chartMonthPosts'),{
+    type:'bar',
+    data:{labels:weekLabels,datasets:[{label:t('chart_posts'),data:postsW,backgroundColor:'rgba(24,119,242,0.7)',borderRadius:4}]},
+    options:opts
+  });
+  if(chartMA) chartMA.destroy();
+  chartMA=new Chart(document.getElementById('chartMonthApp'),{
+    type:'bar',
+    data:{labels:weekLabels,datasets:[
+      {label:t('chart_applicants'),data:appW,backgroundColor:'rgba(0,185,107,0.7)',borderRadius:4},
+      {label:t('chart_conversations'),data:convW,backgroundColor:'rgba(250,140,22,0.7)',borderRadius:4}
+    ]},
+    options:opts
+  });
+}
+
+// ══════════════════════════════════════════════════
+//  NIPPOU
+// ══════════════════════════════════════════════════
+function initNippouForm(){
+  document.getElementById('n_date').value=today();
+  populateMemberSelect('n_member');
+  populateMemberSelect('nf_member', true);
+  // Pre-select currentUser's member
+  if(currentUser){
+    document.getElementById('n_member').value = currentUser.memberId;
+    if(!isAdmin()) document.getElementById('n_member').disabled = true;
+  }
+  updateCompanyDatalist();
+  loadKyujinTemplate();
+}
+
+function loadKyujinTemplate(){
+  const mid = document.getElementById('n_member').value;
+  const m = getMemberById(mid);
+  kyujinRowCount = 0;
+  document.getElementById('kyujinRows').innerHTML = '';
+  const template = m?.kyujinTemplate || [];
+  if(template.length){
+    template.forEach(row => addKyujinRow(row));
+  } else {
+    addKyujinRow(); // one blank row
+  }
+}
+
+const TAISHO_OPTIONS = ['正社員','契約社員','特定技能','実習生'];
+const TAISHO_COLOR = {正社員:'#e6fffb;color:#08979c',契約社員:'#f6ffed;color:#389e0d',特定技能:'#fff7e6;color:#d46b08',実習生:'#f9f0ff;color:#722ed1'};
+
+function addKyujinRow(data){
+  kyujinRowCount++;
+  const idx = kyujinRowCount;
+  const d = data || {};
+  const tbody = document.getElementById('kyujinRows');
+  const rowNum = tbody.querySelectorAll('tr.data-row').length + 1;
+
+  const taishoOpts = `<option value="">—</option>` +
+    TAISHO_OPTIONS.map(o=>`<option value="${o}"${d.taisho===o?' se
